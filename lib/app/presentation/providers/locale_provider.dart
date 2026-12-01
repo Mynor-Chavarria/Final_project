@@ -10,5 +10,6 @@ class AppLocaleNotifier extends Notifier<Locale?> {
   }
 }
 
-final appLocaleProvider =
-    NotifierProvider<AppLocaleNotifier, Locale?>(AppLocaleNotifier.new);
+final appLocaleProvider = NotifierProvider<AppLocaleNotifier, Locale?>(
+  AppLocaleNotifier.new,
+);

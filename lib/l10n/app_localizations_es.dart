@@ -24,6 +24,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get login => 'Iniciar sesión';
 
   @override
+  String get createAccount => 'Crear cuenta';
+
+  @override
   String get username => 'Usuario';
 
   @override
@@ -42,6 +45,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get registerNow => 'Regístrate ahora';
 
   @override
+  String get alreadyHaveAccount => '¿Ya tienes una cuenta?';
+
+  @override
   String get orContinueWith => 'O continúa con';
 
   @override
@@ -49,6 +55,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get home => 'Inicio';
+
+  @override
+  String greeting(String name) {
+    return 'Hola, $name';
+  }
 
   @override
   String get history => 'Historial';
@@ -84,10 +95,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loggingOut => 'Cerrando sesión...';
 
   @override
+  String get creatingAccount => 'Creando cuenta...';
+
+  @override
   String get accept => 'Aceptar';
 
   @override
   String get cancel => 'Cancelar';
+
+  @override
+  String get emailRequired => 'El correo electronico es obligatorio.';
+
+  @override
+  String get emailInvalid => 'Ingresa un correo electronico valido.';
+
+  @override
+  String get fullNameRequired => 'El nombre completo es obligatorio.';
+
+  @override
+  String get genderRequired => 'El genero es obligatorio.';
 
   @override
   String get usernameRequired => 'El usuario es obligatorio.';
@@ -100,6 +126,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get loginFailed => 'No fue posible iniciar sesión. Verifica tus credenciales.';
+
+  @override
+  String get registrationFailed => 'No fue posible crear la cuenta. Verifica los datos.';
 
   @override
   String get sessionExpired => 'Tu sesión expiró. Por favor inicia sesión nuevamente.';
@@ -117,7 +146,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get gender => 'Género';
 
   @override
-  String get myAccounts => 'Mis cuentas';
+  String get genderFemale => 'Femenino';
+
+  @override
+  String get genderMale => 'Masculino';
+
+  @override
+  String get genderOther => 'Otro';
+
+  @override
+  String get myAccounts => 'Mis productos';
+
+  @override
+  String get myCards => 'Mis tarjetas';
 
   @override
   String get accountName => 'Nombre de la cuenta';
@@ -127,6 +168,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountSaving => 'Cuenta de Ahorro';
+
+  @override
+  String get creditCard => 'Tarjeta de Crédito';
 
   @override
   String get accountNumber => 'Número de cuenta';
@@ -177,6 +221,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get clearFilters => 'Limpiar filtros';
 
   @override
+  String get loadMore => 'Cargar más';
+
+  @override
   String get movementType => 'Tipo de movimiento';
 
   @override
@@ -205,4 +252,58 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get profileLoadFailed => 'No fue posible cargar tu perfil.';
+
+  @override
+  String get assistant => 'Asistente';
+
+  @override
+  String get assistantWelcome => '¡Hola! Puedo avisar de tu viaje al banco, hacer depósitos entre tus cuentas y pagar servicios. Cada operación te pedirá confirmación biométrica.';
+
+  @override
+  String get assistantHint => 'Escribe al asistente…';
+
+  @override
+  String get assistantError => 'El asistente no pudo responder. Intenta de nuevo.';
+
+  @override
+  String get confirmWithBiometrics => 'Confirmar';
+
+  @override
+  String get rejectAction => 'Cancelar';
+
+  @override
+  String get biometricReason => 'Confirma esta operación';
+
+  @override
+  String get biometricFailed => 'No se completó la confirmación. La operación no se ejecutó.';
+
+  @override
+  String get actionExecuted => 'Operación realizada';
+
+  @override
+  String get actionRejected => 'Operación cancelada';
+
+  @override
+  String get actionExpired => 'Esta operación expiró. Pídela de nuevo al asistente.';
+
+  @override
+  String get actionFailed => 'No fue posible completar la operación.';
+
+  @override
+  String get actionTravelNotice => 'Aviso de viaje';
+
+  @override
+  String get actionDeposit => 'Depósito / transferencia';
+
+  @override
+  String get actionServicePayment => 'Pago de servicio';
+
+  @override
+  String get actionCardBlock => 'Bloquear tarjeta';
+
+  @override
+  String get statusActive => 'Activa';
+
+  @override
+  String get statusBlocked => 'Bloqueada';
 }

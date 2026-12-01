@@ -1,0 +1,61 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.email is string
+        && request.resource.data.fullName is string
+        && request.resource.data.gender is string;
+
+      allow read: if request.auth != null
+        && request.auth.uid == userId;
+
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId;
+
+      allow delete: if false;
+
+      match /accounts/{accountId} {
+        allow read, create, update: if request.auth != null
+          && request.auth.uid == userId;
+
+        allow delete: if false;
+
+        match /movements/{movementId} {
+          allow read, create, update: if request.auth != null
+            && request.auth.uid == userId;
+
+          allow delete: if false;
+        }
+      }
+
+      match /fcmTokens/{tokenId} {
+        allow read, create, update: if request.auth != null
+          && request.auth.uid == userId;
+
+        allow delete: if request.auth != null
+          && request.auth.uid == userId;
+      }
+
+      // Las tarjetas las escribe solo el backend; sus movimientos se leen y se siembran como los de una cuenta.
+      match /cards/{cardId}/movements/{movementId} {
+        allow read, create: if request.auth != null
+          && request.auth.uid == userId;
+
+        allow update, delete: if false;
+      }
+
+      // Escritas solo por el backend (Admin SDK); el cliente únicamente lee.
+      match /{collection}/{docId} {
+        allow read: if request.auth != null
+          && request.auth.uid == userId
+          && collection in ['cards', 'travelNotices', 'pendingActions', 'auditLog'];
+        allow write: if false;
+      }
+    }
+  }
+}

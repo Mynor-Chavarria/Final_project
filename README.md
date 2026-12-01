@@ -53,6 +53,27 @@ Ejemplo mínimo de `env_dev.json`:
 }
 ```
 
+## Firebase Auth
+
+La app usa `firebase_core` y `firebase_auth` para iniciar sesion con correo y
+contrasena. Antes de ejecutar la app, habilita el proveedor
+`Correo electronico/contrasena` en Firebase Console y genera la configuracion
+del proyecto:
+
+```bash
+fvm dart pub global run flutterfire_cli:flutterfire configure --project=TU_PROJECT_ID --platforms=android,ios,web
+```
+
+Si el comando pide autenticacion, instala Firebase CLI, inicia sesion y vuelve a
+ejecutarlo:
+
+```bash
+firebase login
+```
+
+El comando debe crear `lib/firebase_options.dart` y los archivos nativos de
+Firebase para las plataformas seleccionadas.
+
 ## Estructura del proyecto
 
 ```text
@@ -129,3 +150,11 @@ git config user.email "tu-correo@ejemplo.com"
 git add .
 git commit -m "Initial commit"
 ```
+
+## Asistente con agente + MCP
+
+La pestaña **Asistente** conversa con un agente (Gemini) que usa un servidor **MCP** para consultar cuentas y *preparar* avisos de viaje, depósitos/transferencias y pagos de servicios. Cada operación se ejecuta solo tras la confirmación biométrica del usuario.
+
+- Backend: [backend/README.md](backend/README.md) (`npm run dev`).
+- La URL del backend se define en `apiUrl` de `env_dev.json` (en el emulador de Android se usa `10.0.2.2` automáticamente).
+- Publica las reglas con `firebase deploy --only firestore:rules` y siembra tarjetas con `npm run seed -- <uid>`.

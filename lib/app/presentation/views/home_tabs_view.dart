@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
+import '../../../features/assistant/presentation/views/assistant_view.dart';
 import '../../../features/auth/presentation/providers/auth_providers.dart';
 import '../../../features/dashboard/presentation/views/dashboard_view.dart';
 import '../../../features/payments/presentation/views/payments_view.dart';
@@ -27,6 +28,7 @@ class _HomeTabsContent extends ConsumerWidget {
 
   static const List<Widget> _tabs = [
     DashboardView(),
+    AssistantView(),
     TransfersView(),
     PaymentsView(),
     SettingsView(),
@@ -96,6 +98,11 @@ class _HomeTabsContent extends ConsumerWidget {
             icon: const Icon(Icons.home_outlined),
             selectedIcon: const Icon(Icons.home),
             label: l10n.home,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.smart_toy_outlined),
+            selectedIcon: const Icon(Icons.smart_toy),
+            label: l10n.assistant,
           ),
           NavigationDestination(
             icon: const Icon(Icons.swap_horiz_outlined),
