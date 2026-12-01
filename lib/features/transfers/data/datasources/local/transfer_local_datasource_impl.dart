@@ -24,11 +24,6 @@ class TransferLocalDataSourceImpl implements TransferLocalDataSource {
         labelKey: 'transferACH',
         iconCode: Icons.account_balance_outlined.codePoint,
       ),
-      TransferTypeModel(
-        id: 'international',
-        labelKey: 'transferInternational',
-        iconCode: Icons.language_outlined.codePoint,
-      ),
     ];
   }
 }

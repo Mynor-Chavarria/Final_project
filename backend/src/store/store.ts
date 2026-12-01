@@ -1,9 +1,13 @@
 import type {
   Account,
   AuditEntry,
+  Bank,
   Card,
+  Favorite,
   Movement,
   PendingAction,
+  TransferPlan,
+  TransferResult,
 } from '../types.js';
 
 export interface TravelNotice {
@@ -43,6 +47,27 @@ export interface Store {
   applyTravelNotice(uid: string, notice: TravelNotice): Promise<{ noticeId: string }>;
   /** Bloquea la tarjeta. No existe la operación inversa: desbloquear se hace con el banco. */
   blockCard(uid: string, cardId: string): Promise<{ cardId: string }>;
+
+  listBanks(): Promise<Bank[]>;
+  getBank(bankId: string): Promise<Bank | null>;
+
+  /** Publica las cuentas del usuario en el directorio para que otros puedan transferirle. */
+  syncDirectory(uid: string): Promise<void>;
+  /** Busca el dueño de una cuenta BAM por su número (solo dígitos). */
+  findAccountOwner(accountNumber: string): Promise<{ uid: string; accountId: string } | null>;
+
+  listFavorites(uid: string): Promise<Favorite[]>;
+  /** El id es determinista (tipo + banco + cuenta): guardar dos veces el mismo destino no duplica. */
+  saveFavorite(uid: string, favorite: Favorite): Promise<void>;
+  deleteFavorite(uid: string, favoriteId: string): Promise<boolean>;
+
+  /**
+   * Ejecuta una transferencia completa en una sola transacción: valida, debita, acredita
+   * (propia o de otro usuario BAM; ACH solo debita) y registra los movimientos. Idempotente por `requestId`.
+   */
+  executeTransfer(uid: string, plan: TransferPlan): Promise<TransferResult>;
+  /** Transferencia ya ejecutada con ese requestId (para responder reintentos antes de validar de nuevo). */
+  getTransfer(uid: string, requestId: string): Promise<{ result: TransferResult; fingerprint: string } | null>;
 
   appendAudit(uid: string, entry: Omit<AuditEntry, 'id' | 'at'>): Promise<void>;
   listAudit(uid: string, limit: number): Promise<AuditEntry[]>;

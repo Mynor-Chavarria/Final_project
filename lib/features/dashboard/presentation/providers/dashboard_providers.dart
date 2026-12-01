@@ -7,7 +7,7 @@ import '../../data/datasources/remote/dashboard_firestore_datasource.dart';
 import '../../data/datasources/remote/dashboard_firestore_datasource_impl.dart';
 import '../../data/repositories/dashboard_repository_impl.dart';
 import '../../domain/repositories/dashboard_repository.dart';
-import '../../domain/usecases/get_dashboard_usecase.dart';
+import '../../domain/usecases/watch_dashboard_usecase.dart';
 
 final dashboardLocalDataSourceProvider = Provider<DashboardLocalDataSource>((
   ref,
@@ -30,6 +30,6 @@ final dashboardRepositoryProvider = Provider<DashboardRepository>((ref) {
   );
 });
 
-final getDashboardUseCaseProvider = Provider<GetDashboardUseCase>((ref) {
-  return GetDashboardUseCase(ref.watch(dashboardRepositoryProvider));
+final watchDashboardUseCaseProvider = Provider<WatchDashboardUseCase>((ref) {
+  return WatchDashboardUseCase(ref.watch(dashboardRepositoryProvider));
 });

@@ -1,5 +1,6 @@
+import 'package:banca_app/core/security/biometric_authenticator.dart';
+import 'package:banca_app/core/security/biometric_providers.dart';
 import 'package:banca_app/features/assistant/data/assistant_api.dart';
-import 'package:banca_app/features/assistant/data/biometric_authenticator.dart';
 import 'package:banca_app/features/assistant/domain/assistant_models.dart';
 import 'package:banca_app/features/assistant/presentation/providers/assistant_providers.dart';
 import 'package:banca_app/features/auth/domain/entities/auth_session.dart';
@@ -28,6 +29,9 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {}
+
+  @override
+  Future<void> sendPasswordReset({required String email}) async {}
 }
 
 class _FakeApi implements AssistantApi {
@@ -36,10 +40,7 @@ class _FakeApi implements AssistantApi {
 
   @override
   Future<ChatReply> chat(String message, List<ChatMessage> history) async {
-    return ChatReply(
-      reply: 'Preparé el pago.',
-      pendingActions: [_action],
-    );
+    return ChatReply(reply: 'Preparé el pago.', pendingActions: [_action]);
   }
 
   @override

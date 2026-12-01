@@ -38,6 +38,7 @@ Cada conversación con el agente genera un `traceId` y deja en `users/{uid}/audi
 Cómo verlos:
 - **Consola del backend:** una línea por paso (`AGENT_TRACE_LOG=0` la desactiva).
 - **CLI:** `npm run trace -- [uid] [cantidad]` (sin uid, todos los usuarios).
+- **Historial de acciones:** `npm run audit -- [uid] [--kind=travel_notice] [--limit=30]` muestra en español qué se preparó, aprobó, ejecutó o rechazó (avisos de viaje, depósitos, pagos, bloqueos y transferencias) y lista los avisos de viaje guardados. `--kind` acepta `travel_notice`, `deposit`, `service_payment`, `card_block`, `own`, `third_party` y `ach`.
 - **API:** `GET /audit/traces?limit=10` devuelve las conversaciones con sus pasos. `POST /chat` devuelve el `traceId`.
 
 Los mensajes y resultados pueden contener datos bancarios: define cuánto tiempo conservarlos antes de pasar a producción.
@@ -90,6 +91,35 @@ Todas (excepto `/health`) requieren `Authorization: Bearer <Firebase ID token>`.
 - `POST /actions/:id/approve` → `{ "status": "executed", "summary": "…", "result": {} }` (404 no existe, 409 ya procesada, 410 expirada, 400 validación).
 - `POST /actions/:id/reject` → `{ "status": "rejected" }`.
 - `GET /audit` → últimas 50 entradas.
+
+### Transferencias
+La app mueve dinero solo por aquí (el cliente nunca escribe saldos). Los montos son en la moneda de la cuenta origen, con máximo Q10,000 por operación y dos decimales.
+
+- `GET /banks` → catálogo de bancos ACH activos `[{ id, name, code }]` (colección `banks`, se cachea 5 min).
+- `GET /transfers/lookup?accountNumber=…` → valida una cuenta BAM de un tercero `{ accountNumber, holderName, accountType, currency }`. Las cuentas BAM tienen **exactamente 10 dígitos** (se ignoran espacios y guiones); las de otros bancos (ACH) aceptan de 6 a 20. Errores: 400 longitud inválida o cuenta propia, 404 no existe, 429 más de 20 consultas por minuto.
+- `POST /transfers` → ejecuta una transferencia en una sola transacción:
+```json
+{
+  "requestId": "id único generado por la app (8–64 caracteres)",
+  "kind": "own | third_party | ach",
+  "fromAccountId": "0101223344556677",
+  "amount": 125.5,
+  "note": "opcional",
+  "toAccountId": "solo own",
+  "accountNumber": "solo third_party y ach",
+  "bankId": "solo ach", "holderName": "solo ach", "accountType": "monetaria | ahorro (solo ach)",
+  "saveFavorite": { "alias": "Mi proveedor" }
+}
+```
+→ `{ transferId, kind, amount, currency, fromAccountId, fromBalance, createdAt, duplicate, favoriteSaved }`.
+  - **Propias:** debita y acredita entre cuentas del usuario. **Terceros:** acredita la cuenta de otro usuario BAM. **ACH:** solo debita (la entrega al otro banco es simulada).
+  - **Idempotente por `requestId`:** reenviar la misma solicitud devuelve el resultado original (`duplicate: true`) sin mover dinero, aunque el saldo ya no alcance; el mismo `requestId` con otros datos responde 409.
+  - `saveFavorite` (solo terceros y ACH) guarda el destino en `users/{uid}/favorites`; guardar dos veces el mismo destino no lo duplica.
+- `GET /favorites` → favoritos del usuario. `DELETE /favorites/:id` → elimina uno.
+
+Datos: catálogo `banks/{id}`, favoritos `users/{uid}/favorites/{id}`, registro de transferencias `users/{uid}/transfers/{requestId}` y directorio `accountDirectory/{número}` → `{ uid, accountId }` para ubicar cuentas de terceros (el primero que reclama un número se lo queda; se actualiza solo y con `npm run directory:sync`).
+
+Scripts: `npm run seed:banks` publica el catálogo; `npm run accounts:renumber` (simulación; `-- --apply` para aplicar) lleva las cuentas a 10 dígitos únicos; `npm run directory:sync` actualiza el directorio (`-- --rebuild` lo borra y lo reconstruye, necesario tras renumerar).
 
 ## Pruebas
 `npm test` (vitest, usa `MemoryStore` y un LLM simulado).

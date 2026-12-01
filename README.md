@@ -158,3 +158,10 @@ La pestaña **Asistente** conversa con un agente (Gemini) que usa un servidor **
 - Backend: [backend/README.md](backend/README.md) (`npm run dev`).
 - La URL del backend se define en `apiUrl` de `env_dev.json` (en el emulador de Android se usa `10.0.2.2` automáticamente).
 - Publica las reglas con `firebase deploy --only firestore:rules` y siembra tarjetas con `npm run seed -- <uid>`.
+
+## Transferencias
+La pestaña **Transferencias** ofrece tres tipos: **Propias** (entre mis cuentas), **Terceros** (cuentas BAM de otras personas, validadas por número) y **Otros bancos ACH** (catálogo de bancos en Firestore). Terceros y ACH permiten guardar el destino como **favorito** con un checkbox. Cada transferencia pide biometría y se ejecuta en el backend de forma transaccional e idempotente.
+
+- Requiere el backend encendido; ver la API en [backend/README.md](backend/README.md#transferencias).
+- Primera vez: `npm run seed:banks` (catálogo) y `npm run directory:sync` (directorio de cuentas) en `backend/`.
+- Arquitectura (por feature): `domain` (entidades, repositorio, casos de uso) → `data` (modelos, fuente remota, repositorio) → `presentation` (notifier, estado, vistas).

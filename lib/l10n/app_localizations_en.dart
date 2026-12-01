@@ -39,6 +39,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forgotPassword => 'Forgot password?';
 
   @override
+  String get forgotPasswordTitle => 'Reset password';
+
+  @override
+  String get forgotPasswordDescription =>
+      'Enter your email and we will send you a link to create a new password.';
+
+  @override
+  String get forgotPasswordSend => 'Send link';
+
+  @override
+  String get forgotPasswordSent =>
+      'If the email is registered, you will receive a link to reset your password. Check your spam folder too.';
+
+  @override
+  String get forgotPasswordFailed =>
+      'The email could not be sent. Please try again later.';
+
+  @override
   String get notUser => 'Don\'t have an account?';
 
   @override
@@ -128,7 +146,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginFailed => 'Could not sign in. Please check your credentials.';
 
   @override
-  String get registrationFailed => 'Could not create the account. Please check the data.';
+  String get registrationFailed =>
+      'Could not create the account. Please check the data.';
 
   @override
   String get sessionExpired => 'Your session expired. Please sign in again.';
@@ -236,7 +255,108 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferACH => 'Other Banks ACH';
 
   @override
-  String get transferInternational => 'International';
+  String get transferFromAccount => 'From account';
+
+  @override
+  String get transferToAccount => 'To account';
+
+  @override
+  String get transferDestination => 'Destination';
+
+  @override
+  String get transferAmount => 'Amount';
+
+  @override
+  String get transferNote => 'Description (optional)';
+
+  @override
+  String get transferContinue => 'Continue';
+
+  @override
+  String get transferConfirmTitle => 'Confirm transfer';
+
+  @override
+  String get transferConfirmAction => 'Confirm';
+
+  @override
+  String get transferAccountNumber => 'Account number';
+
+  @override
+  String get transferValidateAccount => 'Validate';
+
+  @override
+  String get transferAccountValidated => 'Account validated';
+
+  @override
+  String get transferValidateFirst => 'Validate the account before continuing';
+
+  @override
+  String get transferHolderName => 'Account holder name';
+
+  @override
+  String get transferBank => 'Bank';
+
+  @override
+  String get transferAccountType => 'Account type';
+
+  @override
+  String get transferTypeMonetary => 'Checking';
+
+  @override
+  String get transferTypeSaving => 'Savings';
+
+  @override
+  String get transferFavorites => 'Favorites';
+
+  @override
+  String get transferFavoritesEmpty => 'You have no saved favorites yet';
+
+  @override
+  String get transferFavoriteSave => 'Save as favorite';
+
+  @override
+  String get transferFavoriteAlias => 'Favorite alias';
+
+  @override
+  String get transferFavoriteDelete => 'Delete favorite';
+
+  @override
+  String get transferFavoriteSaved => 'Destination saved to your favorites';
+
+  @override
+  String get transferSuccessTitle => 'Transfer completed';
+
+  @override
+  String get transferReference => 'Reference';
+
+  @override
+  String get transferBiometricReason => 'Confirm the transfer';
+
+  @override
+  String get transferNeedTwoAccounts =>
+      'You need at least two active accounts to transfer between your accounts.';
+
+  @override
+  String get transferInvalidAmount => 'Enter a valid amount';
+
+  @override
+  String get transferInsufficient => 'The amount exceeds the available balance';
+
+  @override
+  String get transferRequired => 'Required field';
+
+  @override
+  String get transferInvalidAccount => 'Invalid account number';
+
+  @override
+  String get transferInvalidBamAccount => 'BAM accounts have 10 digits';
+
+  @override
+  String get transferLoadError =>
+      'Could not load the information. Check that the server is available.';
+
+  @override
+  String get transferAvailable => 'Available';
 
   @override
   String get transferServicePayment => 'Service Payment';
@@ -257,13 +377,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistant => 'Assistant';
 
   @override
-  String get assistantWelcome => 'Hi! I can notify your bank of a trip, make deposits between your accounts and pay services. Every operation asks for your biometric confirmation.';
+  String get assistantWelcome =>
+      'Hi! I can notify your bank of a trip, make deposits between your accounts and pay services. Every operation asks for your biometric confirmation.';
 
   @override
   String get assistantHint => 'Write to the assistant…';
 
   @override
-  String get assistantError => 'The assistant could not respond. Please try again.';
+  String get assistantError =>
+      'The assistant could not respond. Please try again.';
 
   @override
   String get confirmWithBiometrics => 'Confirm';
@@ -275,7 +397,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get biometricReason => 'Confirm this operation';
 
   @override
-  String get biometricFailed => 'Confirmation was not completed. The operation was not executed.';
+  String get biometricFailed =>
+      'Confirmation was not completed. The operation was not executed.';
 
   @override
   String get actionExecuted => 'Operation completed';
@@ -284,7 +407,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionRejected => 'Operation cancelled';
 
   @override
-  String get actionExpired => 'This operation expired. Ask the assistant again.';
+  String get actionExpired =>
+      'This operation expired. Ask the assistant again.';
 
   @override
   String get actionFailed => 'The operation could not be completed.';

@@ -5,11 +5,15 @@ import {
   type Account,
   type AccountType,
   type AuditEntry,
+  type Bank,
   type Card,
+  type Favorite,
   type Movement,
   type PendingAction,
+  type TransferPlan,
+  type TransferResult,
 } from '../types.js';
-import { round } from './memory.js';
+import { REUSED_REQUEST, round } from './memory.js';
 import { debitCardDoc, debitCardId, toCard } from './cards.js';
 import type { Store, TransferInput, TravelNotice } from './store.js';
 
@@ -221,6 +225,163 @@ export class FirestoreStore implements Store {
       tx.update(cardRef, { status: 'blocked', blockedAt: Timestamp.now() });
       return { cardId };
     });
+  }
+
+  async listBanks(): Promise<Bank[]> {
+    const snap = await this.db.collection('banks').get();
+    return snap.docs
+      .map((d) => this.toBank(d.id, d.data()))
+      .sort((a, b) => a.order - b.order);
+  }
+
+  async getBank(bankId: string): Promise<Bank | null> {
+    const doc = await this.db.collection('banks').doc(bankId).get();
+    return doc.exists ? this.toBank(doc.id, doc.data()!) : null;
+  }
+
+  private toBank(id: string, d: DocumentData): Bank {
+    return {
+      id,
+      name: String(d.name ?? id),
+      code: String(d.code ?? id),
+      active: d.active !== false,
+      order: Number(d.order ?? 999),
+    };
+  }
+
+  // Directorio `accountDirectory/{numero}` -> dueño de la cuenta. Permite transferir a otros usuarios BAM
+  // sin recorrer todos los usuarios. Solo guarda el uid y el id; el nombre y el saldo se leen de la cuenta real.
+  // Quien reclama primero un número se lo queda: así nadie puede apropiarse de un número ya registrado.
+  async syncDirectory(uid: string) {
+    const accounts = await this.u(uid).collection('accounts').get();
+    for (const acc of accounts.docs) {
+      const number = String(acc.data().accountNumber ?? acc.id).replace(/\D/g, '');
+      if (!number) continue;
+      const ref = this.db.collection('accountDirectory').doc(number);
+      const current = await ref.get();
+      if (current.exists && current.data()!.uid !== uid) {
+        console.warn(`Número de cuenta ${number} duplicado: ya pertenece a otro usuario, se omite.`);
+        continue;
+      }
+      if (!current.exists || current.data()!.accountId !== acc.id) await ref.set({ uid, accountId: acc.id });
+    }
+  }
+
+  async findAccountOwner(accountNumber: string) {
+    const doc = await this.db.collection('accountDirectory').doc(accountNumber).get();
+    if (!doc.exists) return null;
+    const { uid, accountId } = doc.data() as { uid: string; accountId: string };
+    return { uid, accountId };
+  }
+
+  async listFavorites(uid: string): Promise<Favorite[]> {
+    const snap = await this.u(uid).collection('favorites').get();
+    return snap.docs
+      .map((d) => ({ ...(d.data() as Omit<Favorite, 'id' | 'createdAt'>), id: d.id, createdAt: iso(d.data().createdAt) }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async saveFavorite(uid: string, favorite: Favorite) {
+    const { id, createdAt, ...data } = favorite;
+    await this.u(uid).collection('favorites').doc(id).set({ ...data, createdAt: Timestamp.fromDate(new Date(createdAt)) });
+  }
+
+  async deleteFavorite(uid: string, favoriteId: string) {
+    const ref = this.u(uid).collection('favorites').doc(favoriteId);
+    if (!(await ref.get()).exists) return false;
+    await ref.delete();
+    return true;
+  }
+
+  async executeTransfer(uid: string, plan: TransferPlan): Promise<TransferResult> {
+    const accounts = this.u(uid).collection('accounts');
+    const recordRef = this.u(uid).collection('transfers').doc(plan.requestId);
+    const fromRef = accounts.doc(plan.fromAccountId);
+    const toRef =
+      plan.to.type === 'own'
+        ? accounts.doc(plan.to.accountId)
+        : plan.to.type === 'third_party'
+          ? this.u(plan.to.uid).collection('accounts').doc(plan.to.accountId)
+          : undefined;
+
+    return this.db.runTransaction(async (tx) => {
+      // Firestore exige todas las lecturas antes de cualquier escritura.
+      const [recordSnap, fromSnap, toSnap] = await Promise.all([
+        tx.get(recordRef),
+        tx.get(fromRef),
+        toRef ? tx.get(toRef) : Promise.resolve(undefined),
+      ]);
+
+      if (recordSnap.exists) {
+        const r = recordSnap.data()!;
+        if (r.fingerprint !== plan.fingerprint) throw new DomainError(REUSED_REQUEST, 409);
+        return { ...(r.result as TransferResult), createdAt: iso(r.createdAt), duplicate: true };
+      }
+      if (!fromSnap.exists) throw new DomainError('Cuenta origen no encontrada', 404);
+      const from = fromSnap.data()!;
+      const isActive = (d: DocumentData) => d.status === undefined || d.status === 'active';
+      if (!isActive(from)) throw new DomainError('La cuenta origen no está activa');
+
+      if (toRef) {
+        if (!toSnap?.exists) throw new DomainError('Cuenta destino no encontrada', 404);
+        if (toRef.path === fromRef.path) throw new DomainError('Las cuentas deben ser distintas');
+        const to = toSnap.data()!;
+        if (!isActive(to)) throw new DomainError('La cuenta destino no está activa');
+        if (String(to.currency ?? 'GTQ') !== String(from.currency ?? 'GTQ')) {
+          throw new DomainError('Las cuentas deben tener la misma moneda');
+        }
+      }
+
+      const fromBalance = Number(from.availableBalance ?? 0);
+      if (fromBalance < plan.amount) throw new DomainError('Saldo insuficiente');
+
+      const now = Timestamp.now();
+      const move = (
+        ref: typeof fromRef,
+        current: number,
+        type: 'debit' | 'credit',
+        description: string,
+      ) => {
+        const next = round(current + (type === 'credit' ? plan.amount : -plan.amount));
+        tx.update(ref, { availableBalance: next, currentBalance: next, updatedAt: now });
+        tx.set(ref.collection('movements').doc(randomUUID()), {
+          date: now,
+          type,
+          amount: plan.amount,
+          description,
+          category: 'transferencia',
+          balanceAfter: next,
+          source: 'transfer',
+          transferId: plan.requestId,
+        });
+        return next;
+      };
+
+      const fromNext = move(fromRef, fromBalance, 'debit', plan.description);
+      if (toRef && toSnap) {
+        move(toRef, Number(toSnap.data()!.availableBalance ?? 0), 'credit', plan.toDescription ?? plan.description);
+      }
+
+      const result: TransferResult = {
+        transferId: plan.requestId,
+        kind: plan.kind,
+        amount: plan.amount,
+        currency: String(from.currency ?? 'GTQ'),
+        fromAccountId: plan.fromAccountId,
+        fromBalance: fromNext,
+        createdAt: now.toDate().toISOString(),
+        duplicate: false,
+      };
+      tx.set(recordRef, { result, fingerprint: plan.fingerprint, createdAt: now, description: plan.description, destination: plan.to });
+      return result;
+    });
+  }
+
+  async getTransfer(uid: string, requestId: string) {
+    const doc = await this.u(uid).collection('transfers').doc(requestId).get();
+    if (!doc.exists) return null;
+    const r = doc.data()!;
+    return { result: { ...(r.result as TransferResult), createdAt: iso(r.createdAt) }, fingerprint: String(r.fingerprint ?? '') };
   }
 
   async appendAudit(uid: string, entry: Omit<AuditEntry, 'id' | 'at'>) {

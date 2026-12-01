@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../../../core/errors/app_error.dart';
@@ -14,30 +16,19 @@ class DashboardFirestoreDataSourceImpl implements DashboardFirestoreDataSource {
   @override
   Future<List<DashboardAccountModel>> getAccounts({required String uid}) async {
     try {
-      final snapshot =
-          await _firestore
-              .collection(FirestorePaths.userAccounts(uid))
-              .orderBy('productType')
-              .get();
-
-      return snapshot.docs
-          .map(
-            (doc) =>
-                DashboardAccountModel.fromJson({'id': doc.id, ...doc.data()}),
-          )
-          .toList(growable: false);
+      final snapshot = await _accountsQuery(uid).get();
+      return _accountsFrom(snapshot);
     } on FirebaseException catch (error) {
-      throw AppException(
-        AppError(
-          type: AppErrorType.unknown,
-          message: _messageFromFirestoreError(
-            error,
-            action: 'leer las cuentas',
-          ),
-          details: error,
-        ),
-      );
+      throw _exception(error, action: 'leer las cuentas');
     }
+  }
+
+  @override
+  Stream<List<DashboardAccountModel>> watchAccounts({required String uid}) {
+    return _watch(
+      _accountsQuery(uid).snapshots().map(_accountsFrom),
+      action: 'leer las cuentas',
+    );
   }
 
   @override
@@ -47,27 +38,76 @@ class DashboardFirestoreDataSourceImpl implements DashboardFirestoreDataSource {
     try {
       final snapshot =
           await _firestore.collection(FirestorePaths.userCards(uid)).get();
-
-      // Las tarjetas de débito no tienen saldo propio y no se listan aquí.
-      return snapshot.docs
-          .where((doc) => (doc.data()['productType'] as num?)?.toInt() == 20)
-          .map(
-            (doc) =>
-                DashboardAccountModel.fromJson({'id': doc.id, ...doc.data()}),
-          )
-          .toList(growable: false);
+      return _creditCardsFrom(snapshot);
     } on FirebaseException catch (error) {
-      throw AppException(
-        AppError(
-          type: AppErrorType.unknown,
-          message: _messageFromFirestoreError(
-            error,
-            action: 'leer las tarjetas',
-          ),
-          details: error,
-        ),
-      );
+      throw _exception(error, action: 'leer las tarjetas');
     }
+  }
+
+  @override
+  Stream<List<DashboardAccountModel>> watchCreditCards({required String uid}) {
+    return _watch(
+      _firestore
+          .collection(FirestorePaths.userCards(uid))
+          .snapshots()
+          .map(_creditCardsFrom),
+      action: 'leer las tarjetas',
+    );
+  }
+
+  Query<Map<String, dynamic>> _accountsQuery(String uid) {
+    return _firestore
+        .collection(FirestorePaths.userAccounts(uid))
+        .orderBy('productType');
+  }
+
+  List<DashboardAccountModel> _accountsFrom(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    return snapshot.docs
+        .map(
+          (doc) =>
+              DashboardAccountModel.fromJson({'id': doc.id, ...doc.data()}),
+        )
+        .toList(growable: false);
+  }
+
+  /// Las tarjetas de débito no tienen saldo propio y no se listan aquí.
+  List<DashboardAccountModel> _creditCardsFrom(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    return snapshot.docs
+        .where((doc) => (doc.data()['productType'] as num?)?.toInt() == 20)
+        .map(
+          (doc) =>
+              DashboardAccountModel.fromJson({'id': doc.id, ...doc.data()}),
+        )
+        .toList(growable: false);
+  }
+
+  Stream<T> _watch<T>(Stream<T> source, {required String action}) {
+    return source.transform(
+      StreamTransformer<T, T>.fromHandlers(
+        handleError: (error, stackTrace, sink) {
+          sink.addError(
+            error is FirebaseException
+                ? _exception(error, action: action)
+                : error,
+            stackTrace,
+          );
+        },
+      ),
+    );
+  }
+
+  AppException _exception(FirebaseException error, {required String action}) {
+    return AppException(
+      AppError(
+        type: AppErrorType.unknown,
+        message: _messageFromFirestoreError(error, action: action),
+        details: error,
+      ),
+    );
   }
 
   @override

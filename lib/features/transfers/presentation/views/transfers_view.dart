@@ -1,7 +1,9 @@
 import 'package:banca_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/app_routes.dart';
 import '../../domain/entities/transfer_entity.dart';
 import '../providers/transfers_notifier_provider.dart';
 
@@ -57,6 +59,11 @@ class _TransfersViewState extends ConsumerState<TransfersView> {
                 return _TransferTypeCard(
                   type: type,
                   label: _resolveLabel(l10n, type.labelKey),
+                  onTap:
+                      () => context.pushNamed(
+                        AppRoutes.transferFormName,
+                        pathParameters: {'kind': type.id},
+                      ),
                 );
               },
             ),
@@ -74,8 +81,6 @@ class _TransfersViewState extends ConsumerState<TransfersView> {
         return l10n.transferOwn;
       case 'transferACH':
         return l10n.transferACH;
-      case 'transferInternational':
-        return l10n.transferInternational;
       default:
         return key;
     }
@@ -83,10 +88,15 @@ class _TransfersViewState extends ConsumerState<TransfersView> {
 }
 
 class _TransferTypeCard extends StatelessWidget {
-  const _TransferTypeCard({required this.type, required this.label});
+  const _TransferTypeCard({
+    required this.type,
+    required this.label,
+    required this.onTap,
+  });
 
   final TransferTypeEntity type;
   final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +108,7 @@ class _TransferTypeCard extends StatelessWidget {
       color: colorScheme.primaryContainer,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () {},
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(

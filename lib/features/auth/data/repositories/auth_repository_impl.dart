@@ -53,6 +53,11 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<void> sendPasswordReset({required String email}) {
+    return _remoteDataSource.sendPasswordReset(email: email);
+  }
+
+  @override
   Future<AuthSession?> getPersistedSession() async {
     final session = await _localDataSource.getSession();
     return session?.toEntity();

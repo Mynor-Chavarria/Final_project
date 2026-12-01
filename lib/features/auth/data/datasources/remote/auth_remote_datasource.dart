@@ -14,4 +14,6 @@ abstract class AuthRemoteDataSource {
   });
 
   Future<void> logout();
+
+  Future<void> sendPasswordReset({required String email});
 }

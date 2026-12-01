@@ -129,6 +129,25 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return _firebaseAuth.signOut();
   }
 
+  @override
+  Future<void> sendPasswordReset({required String email}) async {
+    try {
+      await _firebaseAuth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (error) {
+      // No se distingue "correo no registrado" de un envío correcto: así nadie puede averiguar
+      // qué correos tienen cuenta.
+      if (error.code == 'user-not-found') return;
+
+      throw AppException(
+        AppError(
+          type: _errorTypeFromFirebaseCode(error.code),
+          message: _messageFromFirebaseCode(error.code),
+          details: error,
+        ),
+      );
+    }
+  }
+
   Future<void> _deleteUserAfterFailedProfileSave(User user) async {
     try {
       await user.delete();

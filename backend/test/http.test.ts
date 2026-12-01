@@ -44,4 +44,29 @@ describe('API HTTP', () => {
     expect((await call('/chat', { method: 'POST', body: JSON.stringify({ message: 'hola' }) })).status).toBe(503);
     expect((await call('/chat', { method: 'POST', body: JSON.stringify({}) })).status).toBe(400);
   });
+
+  it('/banks lista el catálogo y /transfers ejecuta, valida y elimina favoritos', async () => {
+    const banks = (await (await call('/banks')).json()) as { id: string }[];
+    expect(banks.map((b) => b.id)).toContain('banrural');
+
+    const body = {
+      kind: 'ach', requestId: 'http-test-0001', fromAccountId: '0101223344556677', bankId: 'gyt',
+      accountNumber: '987654321', holderName: 'Marta Díaz', accountType: 'monetaria', amount: 25,
+      saveFavorite: { alias: 'Marta' },
+    };
+    const ok = await call('/transfers', { method: 'POST', body: JSON.stringify(body) });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ amount: 25, favoriteSaved: true, duplicate: false });
+
+    const [fav] = (await (await call('/favorites')).json()) as { id: string; alias: string }[];
+    expect(fav!.alias).toBe('Marta');
+    expect((await call(`/favorites/${fav!.id}`, { method: 'DELETE' })).status).toBe(200);
+    expect((await call(`/favorites/${fav!.id}`, { method: 'DELETE' })).status).toBe(404);
+
+    const bad = await call('/transfers', { method: 'POST', body: JSON.stringify({ ...body, requestId: 'x', amount: -1 }) });
+    expect(bad.status).toBe(400);
+    const noFunds = await call('/transfers', { method: 'POST', body: JSON.stringify({ ...body, requestId: 'http-test-0002', amount: 9999 }) });
+    expect(noFunds.status).toBe(400);
+    expect(await call('/transfers/lookup?accountNumber=123').then((r) => r.status)).toBe(400);
+  });
 });

@@ -62,7 +62,9 @@ export type AuditEvent =
   | 'llm_response'
   | 'tool_result'
   | 'chat_finished'
-  | 'chat_failed';
+  | 'chat_failed'
+  | 'transfer_executed'
+  | 'transfer_failed';
 
 export interface AuditEntry {
   id: string;
@@ -87,4 +89,69 @@ export class DomainError extends Error {
   ) {
     super(message);
   }
+}
+
+export interface Bank {
+  id: string;
+  name: string;
+  code: string;
+  active: boolean;
+  order: number;
+}
+
+export type TransferKind = 'own' | 'third_party' | 'ach';
+export type FavoriteKind = 'third_party' | 'ach';
+export type DestAccountType = 'monetaria' | 'ahorro';
+
+export interface Favorite {
+  id: string;
+  kind: FavoriteKind;
+  alias: string;
+  accountNumber: string;
+  holderName: string;
+  accountType: DestAccountType;
+  currency: string;
+  /** Solo ACH. */
+  bankId?: string;
+  bankName?: string;
+  createdAt: string;
+}
+
+export type TransferDestination =
+  | { type: 'own'; accountId: string }
+  | { type: 'third_party'; uid: string; accountId: string }
+  | {
+      type: 'ach';
+      bankId: string;
+      bankName: string;
+      accountNumber: string;
+      holderName: string;
+      accountType: DestAccountType;
+    };
+
+export interface TransferPlan {
+  /** Id de idempotencia generado por el cliente: reintentar no duplica la transferencia. */
+  requestId: string;
+  kind: TransferKind;
+  /** Huella de los datos de la solicitud: un mismo requestId con otros datos se rechaza. */
+  fingerprint: string;
+  fromAccountId: string;
+  amount: number;
+  /** Descripción del movimiento en la cuenta de origen. */
+  description: string;
+  /** Descripción del movimiento en la cuenta destino (solo own / third_party). */
+  toDescription?: string;
+  to: TransferDestination;
+}
+
+export interface TransferResult {
+  transferId: string;
+  kind: TransferKind;
+  amount: number;
+  currency: string;
+  fromAccountId: string;
+  fromBalance: number;
+  createdAt: string;
+  /** true si ya se había ejecutado con ese requestId. */
+  duplicate: boolean;
 }

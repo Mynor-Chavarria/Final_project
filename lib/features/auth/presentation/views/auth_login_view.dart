@@ -8,6 +8,7 @@ import '../../../../core/assets.dart';
 import '../../../../core/router/app_routes.dart';
 import '../providers/auth_providers.dart';
 import '../state/auth_state.dart';
+import '../widgets/forgot_password_dialog.dart';
 
 class AuthLoginView extends ConsumerStatefulWidget {
   const AuthLoginView({super.key});
@@ -123,7 +124,14 @@ class _AuthLoginViewState extends ConsumerState<AuthLoginView> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: () {},
+                      onPressed:
+                          () => showDialog<void>(
+                            context: context,
+                            builder:
+                                (_) => ForgotPasswordDialog(
+                                  initialEmail: _usernameController.text,
+                                ),
+                          ),
                       child: Text(l10n.forgotPassword),
                     ),
                   ),

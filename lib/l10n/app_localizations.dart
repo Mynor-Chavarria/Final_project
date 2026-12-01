@@ -62,7 +62,8 @@ import 'app_localizations_es.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -82,17 +84,18 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('es')
+    Locale('es'),
   ];
 
   /// No description provided for @appTitle.
@@ -154,6 +157,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Forgot password?'**
   String get forgotPassword;
+
+  /// No description provided for @forgotPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get forgotPasswordTitle;
+
+  /// No description provided for @forgotPasswordDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email and we will send you a link to create a new password.'**
+  String get forgotPasswordDescription;
+
+  /// No description provided for @forgotPasswordSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send link'**
+  String get forgotPasswordSend;
+
+  /// No description provided for @forgotPasswordSent.
+  ///
+  /// In en, this message translates to:
+  /// **'If the email is registered, you will receive a link to reset your password. Check your spam folder too.'**
+  String get forgotPasswordSent;
+
+  /// No description provided for @forgotPasswordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The email could not be sent. Please try again later.'**
+  String get forgotPasswordFailed;
 
   /// No description provided for @notUser.
   ///
@@ -545,11 +578,209 @@ abstract class AppLocalizations {
   /// **'Other Banks ACH'**
   String get transferACH;
 
-  /// No description provided for @transferInternational.
+  /// No description provided for @transferFromAccount.
   ///
   /// In en, this message translates to:
-  /// **'International'**
-  String get transferInternational;
+  /// **'From account'**
+  String get transferFromAccount;
+
+  /// No description provided for @transferToAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'To account'**
+  String get transferToAccount;
+
+  /// No description provided for @transferDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination'**
+  String get transferDestination;
+
+  /// No description provided for @transferAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get transferAmount;
+
+  /// No description provided for @transferNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get transferNote;
+
+  /// No description provided for @transferContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get transferContinue;
+
+  /// No description provided for @transferConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm transfer'**
+  String get transferConfirmTitle;
+
+  /// No description provided for @transferConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get transferConfirmAction;
+
+  /// No description provided for @transferAccountNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Account number'**
+  String get transferAccountNumber;
+
+  /// No description provided for @transferValidateAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Validate'**
+  String get transferValidateAccount;
+
+  /// No description provided for @transferAccountValidated.
+  ///
+  /// In en, this message translates to:
+  /// **'Account validated'**
+  String get transferAccountValidated;
+
+  /// No description provided for @transferValidateFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Validate the account before continuing'**
+  String get transferValidateFirst;
+
+  /// No description provided for @transferHolderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Account holder name'**
+  String get transferHolderName;
+
+  /// No description provided for @transferBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get transferBank;
+
+  /// No description provided for @transferAccountType.
+  ///
+  /// In en, this message translates to:
+  /// **'Account type'**
+  String get transferAccountType;
+
+  /// No description provided for @transferTypeMonetary.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking'**
+  String get transferTypeMonetary;
+
+  /// No description provided for @transferTypeSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get transferTypeSaving;
+
+  /// No description provided for @transferFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get transferFavorites;
+
+  /// No description provided for @transferFavoritesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no saved favorites yet'**
+  String get transferFavoritesEmpty;
+
+  /// No description provided for @transferFavoriteSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as favorite'**
+  String get transferFavoriteSave;
+
+  /// No description provided for @transferFavoriteAlias.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite alias'**
+  String get transferFavoriteAlias;
+
+  /// No description provided for @transferFavoriteDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete favorite'**
+  String get transferFavoriteDelete;
+
+  /// No description provided for @transferFavoriteSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination saved to your favorites'**
+  String get transferFavoriteSaved;
+
+  /// No description provided for @transferSuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer completed'**
+  String get transferSuccessTitle;
+
+  /// No description provided for @transferReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get transferReference;
+
+  /// No description provided for @transferBiometricReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the transfer'**
+  String get transferBiometricReason;
+
+  /// No description provided for @transferNeedTwoAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'You need at least two active accounts to transfer between your accounts.'**
+  String get transferNeedTwoAccounts;
+
+  /// No description provided for @transferInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount'**
+  String get transferInvalidAmount;
+
+  /// No description provided for @transferInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount exceeds the available balance'**
+  String get transferInsufficient;
+
+  /// No description provided for @transferRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required field'**
+  String get transferRequired;
+
+  /// No description provided for @transferInvalidAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid account number'**
+  String get transferInvalidAccount;
+
+  /// No description provided for @transferInvalidBamAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'BAM accounts have 10 digits'**
+  String get transferInvalidBamAccount;
+
+  /// No description provided for @transferLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the information. Check that the server is available.'**
+  String get transferLoadError;
+
+  /// No description provided for @transferAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get transferAvailable;
 
   /// No description provided for @transferServicePayment.
   ///
@@ -690,7 +921,8 @@ abstract class AppLocalizations {
   String get statusBlocked;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -699,25 +931,26 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'es'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['en', 'es'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
-
-
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'en': return AppLocalizationsEn();
-    case 'es': return AppLocalizationsEs();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
   }
 
   throw FlutterError(
     'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.'
+    'that was used.',
   );
 }

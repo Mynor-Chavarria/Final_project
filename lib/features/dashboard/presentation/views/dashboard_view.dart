@@ -19,14 +19,6 @@ class DashboardView extends ConsumerStatefulWidget {
 
 class _DashboardViewState extends ConsumerState<DashboardView> {
   @override
-  void initState() {
-    super.initState();
-    Future.microtask(() {
-      ref.read(dashboardNotifierProvider.notifier).loadAccounts();
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(dashboardNotifierProvider);
@@ -51,7 +43,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: () {
-                  ref.read(dashboardNotifierProvider.notifier).loadAccounts();
+                  ref.read(dashboardNotifierProvider.notifier).retry();
                 },
                 child: Text(l10n.retry),
               ),

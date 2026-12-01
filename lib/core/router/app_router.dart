@@ -7,6 +7,8 @@ import '../../features/auth/presentation/views/auth_login_view.dart';
 import '../../features/auth/presentation/views/auth_register_view.dart';
 import '../../features/history/presentation/views/account_history_view.dart';
 import '../../features/settings/presentation/views/profile_view.dart';
+import '../../features/transfers/domain/entities/transfer_kind.dart';
+import '../../features/transfers/presentation/views/transfer_form_view.dart';
 import 'app_routes.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -45,6 +47,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.profile,
         name: AppRoutes.profileName,
         builder: (context, state) => const ProfileView(),
+      ),
+      GoRoute(
+        path: AppRoutes.transferForm,
+        name: AppRoutes.transferFormName,
+        builder: (context, state) {
+          final kind =
+              TransferKind.fromId(state.pathParameters['kind']) ??
+              TransferKind.own;
+          return TransferFormView(kind: kind);
+        },
       ),
       GoRoute(
         path: AppRoutes.accountHistory,

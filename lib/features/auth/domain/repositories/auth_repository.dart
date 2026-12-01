@@ -15,5 +15,9 @@ abstract class AuthRepository {
 
   Future<void> logout();
 
+  /// Envía por correo un enlace para restablecer la contraseña (Firebase Authentication).
+  /// No revela si el correo está registrado.
+  Future<void> sendPasswordReset({required String email});
+
   Future<AuthSession?> getPersistedSession();
 }

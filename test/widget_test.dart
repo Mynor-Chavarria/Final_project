@@ -8,11 +8,14 @@
 import 'package:banca_app/features/auth/domain/entities/auth_session.dart';
 import 'package:banca_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:banca_app/features/auth/presentation/providers/auth_providers.dart';
+import 'package:banca_app/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:banca_app/features/dashboard/presentation/views/dashboard_view.dart';
 import 'package:banca_app/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/fake_dashboard_repository.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   _FakeAuthRepository({this.persistedSession});
@@ -60,6 +63,9 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {}
+
+  @override
+  Future<void> sendPasswordReset({required String email}) async {}
 }
 
 void main() {
@@ -97,6 +103,9 @@ void main() {
       ProviderScope(
         overrides: [
           authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
+          dashboardRepositoryProvider.overrideWithValue(
+            FakeDashboardRepository(initial: const []),
+          ),
         ],
         child: const MyApp(),
       ),

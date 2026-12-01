@@ -15,8 +15,11 @@ import '../../domain/usecases/login_usecase.dart';
 import '../../domain/usecases/logout_usecase.dart';
 import '../../domain/usecases/register_usecase.dart';
 import '../../domain/usecases/restore_session_usecase.dart';
+import '../../domain/usecases/send_password_reset_usecase.dart';
 import '../notifiers/auth_notifier.dart';
+import '../notifiers/password_reset_notifier.dart';
 import '../state/auth_state.dart';
+import '../state/password_reset_state.dart';
 
 final authRemoteDataSourceProvider = Provider<AuthRemoteDataSource>((ref) {
   return AuthRemoteDataSourceImpl(
@@ -72,6 +75,17 @@ final logoutUseCaseProvider = Provider<LogoutUseCase>((ref) {
 final restoreSessionUseCaseProvider = Provider<RestoreSessionUseCase>((ref) {
   return RestoreSessionUseCase(ref.watch(authRepositoryProvider));
 });
+
+final sendPasswordResetUseCaseProvider = Provider<SendPasswordResetUseCase>((
+  ref,
+) {
+  return SendPasswordResetUseCase(ref.watch(authRepositoryProvider));
+});
+
+final passwordResetNotifierProvider =
+    NotifierProvider.autoDispose<PasswordResetNotifier, PasswordResetState>(
+      PasswordResetNotifier.new,
+    );
 
 final authNotifierProvider = NotifierProvider<AuthNotifier, AuthState>(
   AuthNotifier.new,

@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/security/biometric_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
-import '../../../dashboard/presentation/providers/dashboard_notifier_provider.dart';
 import '../../domain/assistant_models.dart';
 import '../providers/assistant_providers.dart';
 import '../state/assistant_state.dart';
@@ -70,7 +70,6 @@ class AssistantNotifier extends Notifier<AssistantState> {
     try {
       await ref.read(assistantApiProvider).approve(action.id);
       _setStatus(action.id, ActionStatus.executed);
-      await _refreshBalances();
     } on AppException catch (error) {
       _setStatus(action.id, ActionStatus.failed, error: error.error.message);
     } catch (_) {
@@ -87,10 +86,6 @@ class AssistantNotifier extends Notifier<AssistantState> {
     } catch (_) {
       _setStatus(action.id, ActionStatus.pending, error: 'unknown');
     }
-  }
-
-  Future<void> _refreshBalances() async {
-    await ref.read(dashboardNotifierProvider.notifier).loadAccounts();
   }
 
   void _setStatus(String id, ActionStatus status, {String? error}) {
