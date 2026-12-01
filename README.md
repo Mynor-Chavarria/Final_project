@@ -163,5 +163,8 @@ La pestaña **Asistente** conversa con un agente (Gemini) que usa un servidor **
 La pestaña **Transferencias** ofrece tres tipos: **Propias** (entre mis cuentas), **Terceros** (cuentas BAM de otras personas, validadas por número) y **Otros bancos ACH** (catálogo de bancos en Firestore). Terceros y ACH permiten guardar el destino como **favorito** con un checkbox. Cada transferencia pide biometría y se ejecuta en el backend de forma transaccional e idempotente.
 
 - Requiere el backend encendido; ver la API en [backend/README.md](backend/README.md#transferencias).
-- Primera vez: `npm run seed:banks` (catálogo) y `npm run directory:sync` (directorio de cuentas) en `backend/`.
+- Primera vez: `npm run seed:banks` (catálogo de bancos), `npm run seed:providers` (servicios y operadores) y `npm run directory:sync` (directorio de cuentas) en `backend/`.
+
+## Pagos y recargas
+La pestaña **Pagos** permite **pagar servicios** (luz, agua, teléfono, internet) y hacer **recargas móviles**. Ambos guardan el servicio o teléfono como **favorito** con un checkbox, piden biometría y se ejecutan en el backend de forma transaccional e idempotente. El catálogo vive en la colección `serviceProviders` de Firestore.
 - Arquitectura (por feature): `domain` (entidades, repositorio, casos de uso) → `data` (modelos, fuente remota, repositorio) → `presentation` (notifier, estado, vistas).

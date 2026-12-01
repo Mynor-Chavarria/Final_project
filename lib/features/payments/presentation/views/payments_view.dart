@@ -1,7 +1,9 @@
 import 'package:banca_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/app_routes.dart';
 import '../../domain/entities/payment_type_entity.dart';
 import '../providers/payments_notifier_provider.dart';
 
@@ -57,6 +59,11 @@ class _PaymentsViewState extends ConsumerState<PaymentsView> {
                 return _PaymentTypeCard(
                   type: type,
                   label: _resolveLabel(l10n, type.labelKey),
+                  onTap:
+                      () => context.pushNamed(
+                        AppRoutes.paymentFormName,
+                        pathParameters: {'kind': type.id},
+                      ),
                 );
               },
             ),
@@ -79,10 +86,15 @@ class _PaymentsViewState extends ConsumerState<PaymentsView> {
 }
 
 class _PaymentTypeCard extends StatelessWidget {
-  const _PaymentTypeCard({required this.type, required this.label});
+  const _PaymentTypeCard({
+    required this.type,
+    required this.label,
+    required this.onTap,
+  });
 
   final PaymentTypeEntity type;
   final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +106,7 @@ class _PaymentTypeCard extends StatelessWidget {
       color: colorScheme.primaryContainer,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () {},
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(

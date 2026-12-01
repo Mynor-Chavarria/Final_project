@@ -5,7 +5,9 @@ import type {
   Card,
   Favorite,
   Movement,
+  PaymentFavorite,
   PendingAction,
+  ServiceProvider,
   TransferPlan,
   TransferResult,
 } from '../types.js';
@@ -50,6 +52,14 @@ export interface Store {
 
   listBanks(): Promise<Bank[]>;
   getBank(bankId: string): Promise<Bank | null>;
+
+  /** Todos los servicios/operadores del catálogo (activos o no). */
+  listProviders(): Promise<ServiceProvider[]>;
+
+  listPaymentFavorites(uid: string): Promise<PaymentFavorite[]>;
+  /** El id es determinista (tipo + proveedor + referencia): guardar dos veces lo mismo no duplica. */
+  savePaymentFavorite(uid: string, favorite: PaymentFavorite): Promise<void>;
+  deletePaymentFavorite(uid: string, favoriteId: string): Promise<boolean>;
 
   /** Publica las cuentas del usuario en el directorio para que otros puedan transferirle. */
   syncDirectory(uid: string): Promise<void>;

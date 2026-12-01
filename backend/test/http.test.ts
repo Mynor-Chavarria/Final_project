@@ -69,4 +69,27 @@ describe('API HTTP', () => {
     expect(noFunds.status).toBe(400);
     expect(await call('/transfers/lookup?accountNumber=123').then((r) => r.status)).toBe(400);
   });
+
+  it('/payments lista proveedores por tipo, paga, guarda favorito y valida', async () => {
+    const recharge = (await (await call('/payments/providers?kind=recharge')).json()) as { id: string }[];
+    expect(recharge.map((p) => p.id)).toEqual(['tigo', 'claro']);
+    expect((await call('/payments/providers?kind=otro')).status).toBe(400);
+
+    const body = {
+      requestId: 'http-pay-0001', kind: 'recharge', fromAccountId: '0101223344556677', providerId: 'claro',
+      reference: '5551-2345', amount: 20, saveFavorite: { alias: 'Mi cel' },
+    };
+    const ok = await call('/payments', { method: 'POST', body: JSON.stringify(body) });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ kind: 'recharge', amount: 20, favoriteSaved: true });
+
+    const [fav] = (await (await call('/payments/favorites?kind=recharge')).json()) as { id: string; reference: string }[];
+    expect(fav!.reference).toBe('55512345');
+    expect(await (await call('/payments/favorites?kind=service_payment')).json()).toEqual([]);
+    expect((await call(`/payments/favorites/${fav!.id}`, { method: 'DELETE' })).status).toBe(200);
+    expect((await call(`/payments/favorites/${fav!.id}`, { method: 'DELETE' })).status).toBe(404);
+
+    const short = await call('/payments', { method: 'POST', body: JSON.stringify({ ...body, requestId: 'http-pay-0002', reference: '123456' }) });
+    expect(short.status).toBe(400);
+  });
 });

@@ -23,12 +23,15 @@ const LABELS: Record<string, string> = {
   action_failed: '❌ Falló',
   transfer_executed: '💸 Transferencia ejecutada',
   transfer_failed: '❌ Transferencia rechazada',
+  payment_executed: '💳 Pago ejecutado',
+  payment_failed: '❌ Pago rechazado',
 };
 
 const KIND_NAMES: Record<string, string> = {
   travel_notice: 'Aviso de viaje',
   deposit: 'Depósito / transferencia',
   service_payment: 'Pago de servicio',
+  recharge: 'Recarga móvil',
   card_block: 'Bloqueo de tarjeta',
   own: 'Transferencia propia',
   third_party: 'Transferencia a terceros',
@@ -42,10 +45,10 @@ const date = (t: any) => (t?.toDate ? t.toDate().toLocaleString('es-GT', { hour1
 
 function describe(entry: AuditEntry, summaries: Map<string, string>) {
   const actionId = entry.params?.actionId as string | undefined;
-  if (entry.event === 'transfer_executed') {
+  if (entry.event === 'transfer_executed' || entry.event === 'payment_executed') {
     return `${entry.params?.amount} de ${entry.params?.fromAccountId} → ${entry.params?.destination}`;
   }
-  if (entry.event === 'transfer_failed') return `${entry.params?.amount}: ${entry.outcome}`;
+  if (entry.event === 'transfer_failed' || entry.event === 'payment_failed') return `${entry.params?.amount}: ${entry.outcome}`;
   return entry.outcome || (actionId ? summaries.get(actionId) : '') || '';
 }
 

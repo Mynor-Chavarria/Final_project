@@ -14,6 +14,7 @@
     "trace": "tsx src/trace.ts",
     "audit": "tsx src/audit.ts",
     "seed:banks": "tsx src/seed-banks.ts",
+    "seed:providers": "tsx src/seed-providers.ts",
     "directory:sync": "tsx src/directory-sync.ts",
     "accounts:renumber": "tsx src/renumber-accounts.ts"
   },

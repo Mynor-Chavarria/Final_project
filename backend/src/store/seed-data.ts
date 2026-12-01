@@ -1,6 +1,7 @@
 import type { Account, Card, Movement } from '../types.js';
 import { seedBanks } from './banks-data.js';
 import type { MemoryStore } from './memory.js';
+import { seedProviders } from './providers-data.js';
 
 /** Cuentas que siembra la app Flutter (dashboard_local_datasource_impl.dart). */
 export const seedProducts = [
@@ -81,6 +82,7 @@ export function seedMemory(store: MemoryStore, uid: string) {
     balanceAfter: 0,
   }));
   store.setBanks(seedBanks);
+  store.setProviders(seedProviders);
   store.seed(uid, accounts, cards, {
     '0101223344556677': movements,
     '0101998877665544': movements,

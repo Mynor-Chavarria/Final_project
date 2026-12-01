@@ -6,6 +6,8 @@ import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/views/auth_login_view.dart';
 import '../../features/auth/presentation/views/auth_register_view.dart';
 import '../../features/history/presentation/views/account_history_view.dart';
+import '../../features/payments/domain/entities/payment_kind.dart';
+import '../../features/payments/presentation/views/payment_form_view.dart';
 import '../../features/settings/presentation/views/profile_view.dart';
 import '../../features/transfers/domain/entities/transfer_kind.dart';
 import '../../features/transfers/presentation/views/transfer_form_view.dart';
@@ -47,6 +49,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.profile,
         name: AppRoutes.profileName,
         builder: (context, state) => const ProfileView(),
+      ),
+      GoRoute(
+        path: AppRoutes.paymentForm,
+        name: AppRoutes.paymentFormName,
+        builder: (context, state) {
+          final kind =
+              PaymentKind.fromId(state.pathParameters['kind']) ??
+              PaymentKind.servicePayment;
+          return PaymentFormView(kind: kind);
+        },
       ),
       GoRoute(
         path: AppRoutes.transferForm,

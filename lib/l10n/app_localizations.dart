@@ -782,6 +782,78 @@ abstract class AppLocalizations {
   /// **'Available'**
   String get transferAvailable;
 
+  /// No description provided for @paymentProviderService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get paymentProviderService;
+
+  /// No description provided for @paymentProviderOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Carrier'**
+  String get paymentProviderOperator;
+
+  /// No description provided for @paymentContractNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract or meter number'**
+  String get paymentContractNumber;
+
+  /// No description provided for @paymentContractInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number (3 to 30 letters, digits or hyphens)'**
+  String get paymentContractInvalid;
+
+  /// No description provided for @paymentPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get paymentPhoneNumber;
+
+  /// No description provided for @paymentPhoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone number must have 8 digits'**
+  String get paymentPhoneInvalid;
+
+  /// No description provided for @paymentRechargeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Top-ups must be between Q5 and Q500'**
+  String get paymentRechargeRange;
+
+  /// No description provided for @paymentQuickAmounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick amounts'**
+  String get paymentQuickAmounts;
+
+  /// No description provided for @paymentConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm payment'**
+  String get paymentConfirmTitle;
+
+  /// No description provided for @paymentSuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment completed'**
+  String get paymentSuccessTitle;
+
+  /// No description provided for @rechargeSuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Top-up completed'**
+  String get rechargeSuccessTitle;
+
+  /// No description provided for @paymentBiometricReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the payment'**
+  String get paymentBiometricReason;
+
   /// No description provided for @transferServicePayment.
   ///
   /// In en, this message translates to:

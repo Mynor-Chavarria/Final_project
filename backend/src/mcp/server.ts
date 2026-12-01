@@ -1,7 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { ActionService } from '../domain/actions.js';
-import { serviceProviders } from '../domain/providers.js';
+import { ProviderCatalog } from '../domain/provider-catalog.js';
+import { accountLabel, DEFAULT_LOCALE, type Locale } from '../i18n.js';
 import type { Store } from '../store/store.js';
 import { DomainError, type ActionKind, type PendingAction } from '../types.js';
 
@@ -13,6 +14,8 @@ export interface McpContext {
   onPrepared?: (action: PendingAction) => void;
   /** Si el agente ya audita cada paso (tool_result), no se duplica `tool_called`. */
   traced?: boolean;
+  /** Idioma del usuario: los resúmenes de las acciones preparadas se generan en él. */
+  locale?: Locale;
 }
 
 export const READ_TOOLS = [
@@ -38,7 +41,7 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato AAAA-MM-DD');
  * Servidor MCP bancario. Solo expone lectura y preparación; ninguna tool ejecuta
  * movimientos de dinero: la ejecución exige aprobación del usuario fuera del LLM.
  */
-export function createBankingMcpServer({ store, uid, onPrepared, traced }: McpContext) {
+export function createBankingMcpServer({ store, uid, onPrepared, traced, locale }: McpContext) {
   const actions = new ActionService(store);
   const server = new McpServer({ name: 'banca-mcp', version: '1.0.0' });
 
@@ -55,7 +58,7 @@ export function createBankingMcpServer({ store, uid, onPrepared, traced }: McpCo
 
   const prepare = (tool: string, kind: ActionKind, params: Record<string, unknown>) =>
     run(tool, params, async () => {
-      const action = await actions.prepare(uid, kind, params);
+      const action = await actions.prepare(uid, kind, params, locale);
       onPrepared?.(action);
       return {
         actionId: action.id,
@@ -70,9 +73,10 @@ export function createBankingMcpServer({ store, uid, onPrepared, traced }: McpCo
     { description: 'Lista las cuentas del usuario con saldo disponible (GTQ).' },
     () =>
       run('get_accounts', {}, async () =>
-        (await store.listAccounts(uid)).map(({ id, name, type, number, balance, status }) => ({
+        (await store.listAccounts(uid)).map(({ id, type, number, balance, status }) => ({
           id,
-          name,
+          // El nombre se entrega en el idioma del usuario para que el agente no mezcle idiomas.
+          name: accountLabel(type, locale ?? DEFAULT_LOCALE),
           type,
           number,
           balance,
@@ -116,7 +120,10 @@ export function createBankingMcpServer({ store, uid, onPrepared, traced }: McpCo
   server.registerTool(
     'list_service_providers',
     { description: 'Catálogo de proveedores de servicios que se pueden pagar (luz, agua, telefonía, internet).' },
-    () => run('list_service_providers', {}, async () => serviceProviders),
+    () =>
+      run('list_service_providers', {}, async () =>
+        (await ProviderCatalog.for(store).list('service')).map(({ id, name, category }) => ({ id, name, category })),
+      ),
   );
 
   server.registerTool(

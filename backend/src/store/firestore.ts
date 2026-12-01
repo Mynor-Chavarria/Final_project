@@ -9,7 +9,9 @@ import {
   type Card,
   type Favorite,
   type Movement,
+  type PaymentFavorite,
   type PendingAction,
+  type ServiceProvider,
   type TransferPlan,
   type TransferResult,
 } from '../types.js';
@@ -227,6 +229,39 @@ export class FirestoreStore implements Store {
     });
   }
 
+  async listProviders(): Promise<ServiceProvider[]> {
+    const snap = await this.db.collection('serviceProviders').get();
+    return snap.docs
+      .map((d) => ({
+        id: d.id,
+        name: String(d.data().name ?? d.id),
+        category: (d.data().category ?? 'otros') as ServiceProvider['category'],
+        kinds: Array.isArray(d.data().kinds) ? (d.data().kinds as ServiceProvider['kinds']) : (['service'] as ServiceProvider['kinds']),
+        active: d.data().active !== false,
+        order: Number(d.data().order ?? 999),
+      }))
+      .sort((a, b) => a.order - b.order);
+  }
+
+  async listPaymentFavorites(uid: string): Promise<PaymentFavorite[]> {
+    const snap = await this.u(uid).collection('paymentFavorites').get();
+    return snap.docs
+      .map((d) => ({ ...(d.data() as Omit<PaymentFavorite, 'id' | 'createdAt'>), id: d.id, createdAt: iso(d.data().createdAt) }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async savePaymentFavorite(uid: string, favorite: PaymentFavorite) {
+    const { id, createdAt, ...data } = favorite;
+    await this.u(uid).collection('paymentFavorites').doc(id).set({ ...data, createdAt: Timestamp.fromDate(new Date(createdAt)) });
+  }
+
+  async deletePaymentFavorite(uid: string, favoriteId: string) {
+    const ref = this.u(uid).collection('paymentFavorites').doc(favoriteId);
+    if (!(await ref.get()).exists) return false;
+    await ref.delete();
+    return true;
+  }
+
   async listBanks(): Promise<Bank[]> {
     const snap = await this.db.collection('banks').get();
     return snap.docs
@@ -349,9 +384,9 @@ export class FirestoreStore implements Store {
           type,
           amount: plan.amount,
           description,
-          category: 'transferencia',
+          category: plan.category ?? 'transferencia',
           balanceAfter: next,
-          source: 'transfer',
+          source: plan.to.type === 'service' ? 'payment' : 'transfer',
           transferId: plan.requestId,
         });
         return next;

@@ -359,6 +359,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferAvailable => 'Available';
 
   @override
+  String get paymentProviderService => 'Service';
+
+  @override
+  String get paymentProviderOperator => 'Carrier';
+
+  @override
+  String get paymentContractNumber => 'Contract or meter number';
+
+  @override
+  String get paymentContractInvalid =>
+      'Enter a valid number (3 to 30 letters, digits or hyphens)';
+
+  @override
+  String get paymentPhoneNumber => 'Phone number';
+
+  @override
+  String get paymentPhoneInvalid => 'The phone number must have 8 digits';
+
+  @override
+  String get paymentRechargeRange => 'Top-ups must be between Q5 and Q500';
+
+  @override
+  String get paymentQuickAmounts => 'Quick amounts';
+
+  @override
+  String get paymentConfirmTitle => 'Confirm payment';
+
+  @override
+  String get paymentSuccessTitle => 'Payment completed';
+
+  @override
+  String get rechargeSuccessTitle => 'Top-up completed';
+
+  @override
+  String get paymentBiometricReason => 'Confirm the payment';
+
+  @override
   String get transferServicePayment => 'Service Payment';
 
   @override

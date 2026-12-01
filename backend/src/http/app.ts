@@ -6,6 +6,9 @@ import { groupTraces } from '../agent/trace.js';
 import type { LlmClient } from '../agent/llm.js';
 import { ActionService } from '../domain/actions.js';
 import { BankCatalog } from '../domain/banks.js';
+import { PaymentService, type PaymentRequest } from '../domain/payments.js';
+import { ProviderCatalog } from '../domain/provider-catalog.js';
+import { normalizeLocale } from '../i18n.js';
 import { TransferService, type TransferRequest } from '../domain/transfers.js';
 import type { Store } from '../store/store.js';
 import { DomainError } from '../types.js';
@@ -29,6 +32,8 @@ const chatBody = z.object({
     .array(z.object({ role: z.enum(['user', 'assistant']), text: z.string().max(4000) }))
     .max(20)
     .optional(),
+  /** Idioma elegido en la app ("es", "en", "en-US"...). Si falta o no se soporta, español. */
+  locale: z.string().max(10).optional(),
 });
 
 const accountNumber = z.string().regex(/^[\d\s-]{6,30}$/);
@@ -54,6 +59,17 @@ const transferBody = z.discriminatedUnion('kind', [
 
 type AuthedRequest = Request & { uid: string };
 
+const paymentKind = z.enum(['service_payment', 'recharge']);
+const paymentBody = z.object({
+  requestId: z.string().regex(/^[A-Za-z0-9-]{8,64}$/),
+  kind: paymentKind,
+  fromAccountId: z.string().min(1).max(40),
+  providerId: z.string().min(1).max(40),
+  reference: z.string().trim().min(3).max(30),
+  amount: z.number().positive(),
+  saveFavorite: z.object({ alias: z.string().trim().min(1).max(40) }).optional(),
+});
+
 const DIRECTORY_SYNC_MS = 10 * 60_000;
 const LOOKUPS_PER_MINUTE = 20;
 
@@ -62,6 +78,8 @@ export function createApp(deps: { store: Store; llm?: LlmClient; authenticate: A
   const actions = new ActionService(store);
   const banks = new BankCatalog(store);
   const transfers = new TransferService(store, banks);
+  const providerCatalog = ProviderCatalog.for(store);
+  const payments = new PaymentService(store, providerCatalog);
   const app = express();
   const lastDirectorySync = new Map<string, number>();
   const lookups = new Map<string, number[]>();
@@ -102,7 +120,16 @@ export function createApp(deps: { store: Store; llm?: LlmClient; authenticate: A
     wrap(async (req, res) => {
       const body = chatBody.parse(req.body);
       if (!llm) throw new DomainError('El asistente no está configurado (falta GEMINI_API_KEY)', 503);
-      res.json(await runAgent({ llm, store, uid: uidOf(req), message: body.message, history: body.history }));
+      res.json(
+        await runAgent({
+          llm,
+          store,
+          uid: uidOf(req),
+          message: body.message,
+          history: body.history,
+          locale: normalizeLocale(body.locale),
+        }),
+      );
     }),
   );
 
@@ -176,6 +203,41 @@ export function createApp(deps: { store: Store; llm?: LlmClient; authenticate: A
     '/transfers',
     wrap(async (req, res) => {
       res.json(await transfers.execute(uidOf(req), transferBody.parse(req.body) as TransferRequest));
+    }),
+  );
+
+  // Pagos de servicios y recargas móviles.
+  app.get(
+    '/payments/providers',
+    wrap(async (req, res) => {
+      const kind = paymentKind.parse(req.query.kind);
+      res.json((await payments.providers(kind)).map(({ id, name, category }) => ({ id, name, category })));
+    }),
+  );
+
+  app.get(
+    '/payments/favorites',
+    wrap(async (req, res) => {
+      const kind = req.query.kind === undefined ? undefined : paymentKind.parse(req.query.kind);
+      const all = await store.listPaymentFavorites(uidOf(req));
+      res.json(kind ? all.filter((f) => f.kind === kind) : all);
+    }),
+  );
+
+  app.delete(
+    '/payments/favorites/:id',
+    wrap(async (req, res) => {
+      if (!(await store.deletePaymentFavorite(uidOf(req), String(req.params.id)))) {
+        throw new DomainError('Favorito no encontrado', 404);
+      }
+      res.json({ deleted: true });
+    }),
+  );
+
+  app.post(
+    '/payments',
+    wrap(async (req, res) => {
+      res.json(await payments.execute(uidOf(req), paymentBody.parse(req.body) as PaymentRequest));
     }),
   );
 

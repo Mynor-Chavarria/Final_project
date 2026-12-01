@@ -7,7 +7,9 @@ import {
   type Card,
   type Favorite,
   type Movement,
+  type PaymentFavorite,
   type PendingAction,
+  type ServiceProvider,
   type TransferPlan,
   type TransferResult,
 } from '../types.js';
@@ -21,6 +23,7 @@ interface UserData {
   audit: AuditEntry[];
   notices: TravelNotice[];
   favorites: Map<string, Favorite>;
+  paymentFavorites: Map<string, PaymentFavorite>;
 }
 
 export const REUSED_REQUEST = 'El identificador de la solicitud ya se usó con otros datos';
@@ -31,6 +34,7 @@ export const round = (n: number) => Math.round(n * 100) / 100;
 export class MemoryStore implements Store {
   private users = new Map<string, UserData>();
   private banks: Bank[] = [];
+  private providers: ServiceProvider[] = [];
   private transfers = new Map<string, { result: TransferResult; fingerprint: string }>();
 
   private user(uid: string): UserData {
@@ -44,10 +48,15 @@ export class MemoryStore implements Store {
         audit: [],
         notices: [],
         favorites: new Map(),
+        paymentFavorites: new Map(),
       };
       this.users.set(uid, data);
     }
     return data;
+  }
+
+  setProviders(providers: ServiceProvider[]) {
+    this.providers = providers.map((p) => ({ ...p, kinds: [...p.kinds] }));
   }
 
   setBanks(banks: Bank[]) {
@@ -148,6 +157,22 @@ export class MemoryStore implements Store {
     return { cardId };
   }
 
+  async listProviders() {
+    return [...this.providers].sort((a, b) => a.order - b.order).map((p) => ({ ...p, kinds: [...p.kinds] }));
+  }
+
+  async listPaymentFavorites(uid: string) {
+    return [...this.user(uid).paymentFavorites.values()]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((f) => ({ ...f }));
+  }
+  async savePaymentFavorite(uid: string, favorite: PaymentFavorite) {
+    this.user(uid).paymentFavorites.set(favorite.id, { ...favorite });
+  }
+  async deletePaymentFavorite(uid: string, favoriteId: string) {
+    return this.user(uid).paymentFavorites.delete(favoriteId);
+  }
+
   async listBanks() {
     return [...this.banks].sort((a, b) => a.order - b.order).map((b) => ({ ...b }));
   }
@@ -197,7 +222,8 @@ export class MemoryStore implements Store {
 
     let to: Account | undefined;
     let toData: UserData | undefined;
-    if (plan.to.type !== 'ach') {
+    // Solo propias y de terceros acreditan una cuenta; ACH y servicios solo debitan (el destino es externo).
+    if (plan.to.type === 'own' || plan.to.type === 'third_party') {
       toData = plan.to.type === 'own' ? data : this.users.get(plan.to.uid);
       to = toData?.accounts.get(plan.to.accountId);
       if (!to) throw new DomainError('Cuenta destino no encontrada', 404);
@@ -216,7 +242,7 @@ export class MemoryStore implements Store {
         type,
         amount: plan.amount,
         description,
-        category: 'transferencia',
+        category: plan.category ?? 'transferencia',
         createdAt: now,
         balanceAfter: account.balance,
       });

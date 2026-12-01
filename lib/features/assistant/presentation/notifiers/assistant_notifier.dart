@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/presentation/providers/locale_provider.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/security/biometric_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -26,7 +27,13 @@ class AssistantNotifier extends Notifier<AssistantState> {
     );
 
     try {
-      final reply = await ref.read(assistantApiProvider).chat(message, history);
+      final reply = await ref
+          .read(assistantApiProvider)
+          .chat(
+            message,
+            history,
+            languageCode: ref.read(appLanguageCodeProvider),
+          );
       state = state.copyWith(
         isSending: false,
         messages: [

@@ -1,3 +1,4 @@
+import 'package:banca_app/app/presentation/providers/locale_provider.dart';
 import 'package:banca_app/core/security/biometric_authenticator.dart';
 import 'package:banca_app/core/security/biometric_providers.dart';
 import 'package:banca_app/features/assistant/data/assistant_api.dart';
@@ -38,8 +39,16 @@ class _FakeApi implements AssistantApi {
   final approved = <String>[];
   final rejected = <String>[];
 
+  /// Idioma recibido en cada mensaje enviado.
+  final languages = <String>[];
+
   @override
-  Future<ChatReply> chat(String message, List<ChatMessage> history) async {
+  Future<ChatReply> chat(
+    String message,
+    List<ChatMessage> history, {
+    required String languageCode,
+  }) async {
+    languages.add(languageCode);
     return ChatReply(reply: 'Preparé el pago.', pendingActions: [_action]);
   }
 
@@ -80,6 +89,20 @@ ProviderContainer _container(_FakeApi api, {required bool biometricOk}) {
 }
 
 void main() {
+  test('el mensaje viaja con el idioma elegido en la app y cambia con él', () async {
+    final api = _FakeApi();
+    final container = _container(api, biometricOk: true);
+    container.listen(assistantNotifierProvider, (_, __) {});
+    final notifier = container.read(assistantNotifierProvider.notifier);
+
+    container.read(appLocaleProvider.notifier).setLanguageCode('en');
+    await notifier.send('hello');
+    container.read(appLocaleProvider.notifier).setLanguageCode('es');
+    await notifier.send('hola');
+
+    expect(api.languages, ['en', 'es']);
+  });
+
   test('send guarda la respuesta y deja la acción pendiente', () async {
     final container = _container(_FakeApi(), biometricOk: true);
     final notifier = container.read(assistantNotifierProvider.notifier);

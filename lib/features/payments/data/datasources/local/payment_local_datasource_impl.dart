@@ -15,7 +15,7 @@ class PaymentLocalDataSourceImpl implements PaymentLocalDataSource {
         iconCode: Icons.receipt_long_outlined.codePoint,
       ),
       PaymentTypeModel(
-        id: 'mobile_recharge',
+        id: 'recharge',
         labelKey: 'paymentMobileRecharge',
         iconCode: Icons.smartphone_outlined.codePoint,
       ),

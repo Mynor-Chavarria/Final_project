@@ -363,6 +363,43 @@ class AppLocalizationsEs extends AppLocalizations {
   String get transferAvailable => 'Disponible';
 
   @override
+  String get paymentProviderService => 'Servicio';
+
+  @override
+  String get paymentProviderOperator => 'Operador';
+
+  @override
+  String get paymentContractNumber => 'Número de contrato o contador';
+
+  @override
+  String get paymentContractInvalid =>
+      'Ingresa un número válido (3 a 30 letras, números o guiones)';
+
+  @override
+  String get paymentPhoneNumber => 'Número de teléfono';
+
+  @override
+  String get paymentPhoneInvalid => 'El teléfono debe tener 8 dígitos';
+
+  @override
+  String get paymentRechargeRange => 'La recarga debe estar entre Q5 y Q500';
+
+  @override
+  String get paymentQuickAmounts => 'Montos rápidos';
+
+  @override
+  String get paymentConfirmTitle => 'Confirmar pago';
+
+  @override
+  String get paymentSuccessTitle => 'Pago realizado';
+
+  @override
+  String get rechargeSuccessTitle => 'Recarga realizada';
+
+  @override
+  String get paymentBiometricReason => 'Confirma el pago';
+
+  @override
   String get transferServicePayment => 'Pago de Servicios';
 
   @override

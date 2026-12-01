@@ -64,7 +64,9 @@ export type AuditEvent =
   | 'chat_finished'
   | 'chat_failed'
   | 'transfer_executed'
-  | 'transfer_failed';
+  | 'transfer_failed'
+  | 'payment_executed'
+  | 'payment_failed';
 
 export interface AuditEntry {
   id: string;
@@ -127,12 +129,13 @@ export type TransferDestination =
       accountNumber: string;
       holderName: string;
       accountType: DestAccountType;
-    };
+    }
+  | { type: 'service'; providerId: string; providerName: string; reference: string };
 
 export interface TransferPlan {
-  /** Id de idempotencia generado por el cliente: reintentar no duplica la transferencia. */
+  /** Id de idempotencia generado por el cliente: reintentar no duplica la operación. */
   requestId: string;
-  kind: TransferKind;
+  kind: TransferKind | PaymentKind;
   /** Huella de los datos de la solicitud: un mismo requestId con otros datos se rechaza. */
   fingerprint: string;
   fromAccountId: string;
@@ -141,12 +144,14 @@ export interface TransferPlan {
   description: string;
   /** Descripción del movimiento en la cuenta destino (solo own / third_party). */
   toDescription?: string;
+  /** Categoría del movimiento; por defecto `transferencia`. */
+  category?: string;
   to: TransferDestination;
 }
 
 export interface TransferResult {
   transferId: string;
-  kind: TransferKind;
+  kind: TransferKind | PaymentKind;
   amount: number;
   currency: string;
   fromAccountId: string;
@@ -154,4 +159,29 @@ export interface TransferResult {
   createdAt: string;
   /** true si ya se había ejecutado con ese requestId. */
   duplicate: boolean;
+}
+
+export type ProviderKind = 'service' | 'recharge';
+
+/** Servicio que se puede pagar (luz, agua, teléfono...) o a cuyo número se puede recargar saldo. */
+export interface ServiceProvider {
+  id: string;
+  name: string;
+  category: 'energia' | 'agua' | 'telefonia' | 'internet' | 'otros';
+  kinds: ProviderKind[];
+  active: boolean;
+  order: number;
+}
+
+export type PaymentKind = 'service_payment' | 'recharge';
+
+export interface PaymentFavorite {
+  id: string;
+  kind: PaymentKind;
+  alias: string;
+  providerId: string;
+  providerName: string;
+  /** Número de contrato o contador (servicios) o de teléfono (recargas). */
+  reference: string;
+  createdAt: string;
 }

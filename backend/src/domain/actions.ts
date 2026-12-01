@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { accountLabel, DEFAULT_LOCALE, money, texts, type Locale } from '../i18n.js';
 import type { Store } from '../store/store.js';
 import { DomainError, type ActionKind, type PendingAction } from '../types.js';
-import { findProvider } from './providers.js';
+import { ProviderCatalog } from './provider-catalog.js';
 
 export const MAX_AMOUNT = 10_000;
 const TTL_MS = 5 * 60 * 1000;
@@ -42,26 +43,36 @@ const requireActive = (account: { status: string; name: string; number: string }
   if (account.status !== 'active') throw new DomainError(`${account.name} (${account.number}) no está activa`);
 };
 
-/** Valida y devuelve el resumen legible. Se invoca al preparar y de nuevo al ejecutar. */
-async function validate(store: Store, uid: string, kind: ActionKind, p: Record<string, unknown>) {
+/** Valida y devuelve el resumen legible en el idioma del usuario. Se invoca al preparar y de nuevo al ejecutar. */
+async function validate(
+  store: Store,
+  uid: string,
+  kind: ActionKind,
+  p: Record<string, unknown>,
+  locale: Locale = DEFAULT_LOCALE,
+) {
+  const t = texts[locale];
+  const label = (a: { type: Parameters<typeof accountLabel>[0]; number: string }) =>
+    `${accountLabel(a.type, locale)} (${a.number})`;
+
   if (kind === 'card_block') {
     const b = p as unknown as CardBlockParams;
     const card = await store.getCard(uid, b.cardId);
     if (!card) throw new DomainError('Tarjeta no encontrada', 404);
     if (card.status === 'blocked') throw new DomainError('La tarjeta ya está bloqueada');
-    return `Bloquear la tarjeta ${card.brand} terminada en ${card.last4}`;
+    return t.cardBlock(card.brand, card.last4);
   }
 
   if (kind === 'travel_notice') {
-    const t = p as unknown as TravelParams;
-    const card = await store.getCard(uid, t.cardId);
+    const trip = p as unknown as TravelParams;
+    const card = await store.getCard(uid, trip.cardId);
     if (!card) throw new DomainError('Tarjeta no encontrada', 404);
     if (card.status === 'blocked') throw new DomainError('La tarjeta está bloqueada');
-    if (!t.country?.trim()) throw new DomainError('Indica el país de destino');
-    if (!isDate(t.from) || !isDate(t.to)) throw new DomainError('Fechas inválidas (use AAAA-MM-DD)');
-    if (t.from > t.to) throw new DomainError('La fecha de inicio debe ser anterior a la de fin');
-    if (t.to < today()) throw new DomainError('El viaje no puede estar en el pasado');
-    return `Aviso de viaje a ${t.country} del ${t.from} al ${t.to} para la tarjeta terminada en ${card.last4}`;
+    if (!trip.country?.trim()) throw new DomainError('Indica el país de destino');
+    if (!isDate(trip.from) || !isDate(trip.to)) throw new DomainError('Fechas inválidas (use AAAA-MM-DD)');
+    if (trip.from > trip.to) throw new DomainError('La fecha de inicio debe ser anterior a la de fin');
+    if (trip.to < today()) throw new DomainError('El viaje no puede estar en el pasado');
+    return t.travelNotice(trip.country, trip.from, trip.to, card.last4);
   }
 
   if (kind === 'deposit') {
@@ -70,19 +81,19 @@ async function validate(store: Store, uid: string, kind: ActionKind, p: Record<s
     const to = await store.getAccount(uid, d.toAccountId);
     if (!to) throw new DomainError('Cuenta destino no encontrada', 404);
     requireActive(to);
-    if (!d.fromAccountId) return `Depósito de ${q(d.amount)} a ${to.name} (${to.number})`;
+    if (!d.fromAccountId) return t.deposit(money(d.amount, locale), label(to));
     if (d.fromAccountId === d.toAccountId) throw new DomainError('Las cuentas deben ser distintas');
     const from = await store.getAccount(uid, d.fromAccountId);
     if (!from) throw new DomainError('Cuenta origen no encontrada', 404);
     requireActive(from);
     if (from.type === 'credito') throw new DomainError('No se puede transferir desde una tarjeta de crédito');
     if (from.balance < d.amount) throw new DomainError('Saldo insuficiente');
-    return `Transferir ${q(d.amount)} de ${from.name} (${from.number}) a ${to.name} (${to.number})`;
+    return t.transfer(money(d.amount, locale), label(from), label(to));
   }
 
   const s = p as unknown as PaymentParams;
   checkAmount(s.amount);
-  const provider = findProvider(s.providerId);
+  const provider = await ProviderCatalog.for(store).get(s.providerId, 'service');
   if (!provider) throw new DomainError('Proveedor de servicio no encontrado', 404);
   if (!s.contractNumber?.trim()) throw new DomainError('Indica el número de contrato o contador');
   const from = await store.getAccount(uid, s.fromAccountId);
@@ -90,7 +101,7 @@ async function validate(store: Store, uid: string, kind: ActionKind, p: Record<s
   requireActive(from);
   if (from.type === 'credito') throw new DomainError('Paga desde una cuenta monetaria o de ahorro');
   if (from.balance < s.amount) throw new DomainError('Saldo insuficiente');
-  return `Pagar ${q(s.amount)} a ${provider.name}, contrato ${s.contractNumber}, desde ${from.name} (${from.number})`;
+  return t.servicePayment(money(s.amount, locale), provider.name, s.contractNumber, label(from));
 }
 
 export class ActionService {
@@ -98,8 +109,13 @@ export class ActionService {
 
   constructor(private store: Store) {}
 
-  async prepare(uid: string, kind: ActionKind, params: Record<string, unknown>): Promise<PendingAction> {
-    const summary = await validate(this.store, uid, kind, params);
+  async prepare(
+    uid: string,
+    kind: ActionKind,
+    params: Record<string, unknown>,
+    locale: Locale = DEFAULT_LOCALE,
+  ): Promise<PendingAction> {
+    const summary = await validate(this.store, uid, kind, params, locale);
     const now = Date.now();
     const action: PendingAction = {
       id: randomUUID(),
@@ -140,7 +156,9 @@ export class ActionService {
     await this.store.appendAudit(uid, { actor: 'user', event: 'action_approved', tool: action.kind, params: { actionId: id } });
 
     try {
-      const summary = await validate(this.store, uid, action.kind, action.params);
+      // Se vuelve a validar (saldo, estado...) pero se conserva el resumen que el usuario vio al preparar.
+      await validate(this.store, uid, action.kind, action.params);
+      const summary = action.summary;
       const result = await this.execute(uid, action);
       await this.store.updatePendingAction(uid, id, { status: 'executed', result });
       await this.store.appendAudit(uid, { actor: 'system', event: 'action_executed', tool: action.kind, params: { actionId: id }, outcome: summary });
@@ -188,7 +206,7 @@ export class ActionService {
       };
     }
     const s = action.params as unknown as PaymentParams;
-    const provider = findProvider(s.providerId)!;
+    const provider = (await ProviderCatalog.for(this.store).get(s.providerId, 'service'))!;
     return {
       ...(await this.store.applyTransfer(uid, {
         fromAccountId: s.fromAccountId,

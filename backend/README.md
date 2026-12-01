@@ -119,7 +119,31 @@ La app mueve dinero solo por aquí (el cliente nunca escribe saldos). Los montos
 
 Datos: catálogo `banks/{id}`, favoritos `users/{uid}/favorites/{id}`, registro de transferencias `users/{uid}/transfers/{requestId}` y directorio `accountDirectory/{número}` → `{ uid, accountId }` para ubicar cuentas de terceros (el primero que reclama un número se lo queda; se actualiza solo y con `npm run directory:sync`).
 
-Scripts: `npm run seed:banks` publica el catálogo; `npm run accounts:renumber` (simulación; `-- --apply` para aplicar) lleva las cuentas a 10 dígitos únicos; `npm run directory:sync` actualiza el directorio (`-- --rebuild` lo borra y lo reconstruye, necesario tras renumerar).
+### Pagos de servicios y recargas
+Se ejecutan con la misma garantía que las transferencias (transacción, idempotencia por `requestId`, auditoría). El pago al proveedor es simulado: solo se debita la cuenta del usuario.
+
+- `GET /payments/providers?kind=service_payment|recharge` → servicios u operadores activos `[{ id, name, category }]` (colección `serviceProviders`; Tigo y Claro admiten ambos tipos).
+- `POST /payments` →
+```json
+{
+  "requestId": "id único generado por la app (8–64 caracteres)",
+  "kind": "service_payment | recharge",
+  "fromAccountId": "0101223344556677",
+  "providerId": "eegsa",
+  "reference": "número de contrato/contador, o teléfono de 8 dígitos (acepta +502, espacios y guiones)",
+  "amount": 250.5,
+  "saveFavorite": { "alias": "Luz casa" }
+}
+```
+→ `{ transferId, kind, amount, currency, fromAccountId, fromBalance, createdAt, duplicate, favoriteSaved }`.
+  - **Servicios:** contrato de 3 a 30 caracteres (letras, números o guiones); cualquier monto positivo hasta Q10,000.
+  - **Recargas:** teléfono de 8 dígitos y monto entre Q5 y Q500. El movimiento queda con categoría `recargas` (`servicios` para pagos).
+  - La auditoría guarda solo los últimos 4 caracteres de la referencia.
+- `GET /payments/favorites?kind=…` → favoritos de pago; `DELETE /payments/favorites/:id` → elimina uno (`users/{uid}/paymentFavorites`, separados de los favoritos de transferencias).
+
+El asistente usa el mismo catálogo `serviceProviders` para sus pagos de servicios.
+
+Scripts: `npm run seed:banks` publica el catálogo de bancos; `npm run seed:providers` publica el de servicios y operadores; `npm run accounts:renumber` (simulación; `-- --apply` para aplicar) lleva las cuentas a 10 dígitos únicos; `npm run directory:sync` actualiza el directorio (`-- --rebuild` lo borra y lo reconstruye, necesario tras renumerar).
 
 ## Pruebas
 `npm test` (vitest, usa `MemoryStore` y un LLM simulado).
