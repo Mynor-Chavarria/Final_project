@@ -4,7 +4,8 @@ import { createBankingMcpServer } from '../mcp/server.js';
 import { DEFAULT_LOCALE, LANGUAGE_NAMES, texts, type Locale } from '../i18n.js';
 import type { Store } from '../store/store.js';
 import type { PendingAction } from '../types.js';
-import type { LlmAttempt, LlmClient, LlmMessage, LlmPart, LlmTool } from './llm.js';
+import { DomainError } from '../types.js';
+import { LlmUnavailableError, type LlmAttempt, type LlmClient, type LlmMessage, type LlmPart, type LlmTool } from './llm.js';
 import { Trace, truncate } from './trace.js';
 
 const MAX_STEPS = 6;
@@ -21,6 +22,7 @@ Reglas:
 - Para bloquear, identifica la tarjeta con list_cards (por los últimos 4 dígitos o tipo); si hay duda, pregunta cuál.
 - Tú nunca ejecutas operaciones: solo las preparas. Después de preparar una, dile al usuario que debe revisarla y confirmarla con su huella o rostro en la tarjeta de confirmación de la app.
 - Nunca digas que algo ya se hizo/realizó/pagó antes de que el usuario lo apruebe.
+- Responde exactamente lo que el usuario pidió. Si pide un tipo concreto de producto (tarjetas de crédito, tarjetas de débito, cuenta de ahorro, cuenta monetaria), usa el filtro type de la herramienta y muestra SOLO ese tipo; no listes los demás salvo que los pida ("mis tarjetas", "mis cuentas" sin tipo sí incluye todos).
 - Saldos, movimientos, estados de cuentas y tarjetas cambian en cualquier momento (también por operaciones que el usuario aprueba fuera del chat). Cada vez que te pidan o necesites uno de esos datos, vuelve a consultarlo con las tools; NUNCA reutilices cifras de mensajes anteriores de la conversación.
 - Si el usuario te corrige o cuestiona un dato, vuelve a consultarlo antes de responder. Si te preguntan por qué diste un dato antiguo, di solo que respondiste con información de un mensaje anterior sin volver a consultar; no inventes causas (como retrasos del sistema).
 - Si faltan datos (monto, cuenta, proveedor, número de contrato, país, fechas), pregúntalos. No inventes datos. Usa los ids reales obtenidos con las tools.
@@ -174,6 +176,8 @@ export async function runAgent(input: {
       { step, outcome: message.slice(0, 500), detail: { totalMs: Date.now() - startedAt, attempts } },
       `FALLÓ en paso ${step}: ${truncate(message, 120)}`,
     );
+    // El proveedor de IA está saturado o sin cuota: el usuario recibe un mensaje claro (503), no un error interno.
+    if (error instanceof LlmUnavailableError) throw new DomainError(texts[locale].busy, 503);
     throw error;
   } finally {
     await client.close();

@@ -61,7 +61,10 @@ class _AssistantViewState extends ConsumerState<AssistantView> {
               for (final message in state.messages)
                 _Bubble(
                   role: message.role,
-                  text: message.isError ? l10n.assistantError : message.text,
+                  text:
+                      message.isError && message.text.isEmpty
+                          ? l10n.assistantError
+                          : message.text,
                   isError: message.isError,
                   actions: [
                     for (final action in message.actions)

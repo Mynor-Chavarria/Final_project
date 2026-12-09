@@ -56,7 +56,7 @@ cp .env.example .env      # completa GEMINI_API_KEY y credenciales
 npm run seed -- <uid>      # opcional: cuentas, tarjetas y movimientos de prueba
 npm run dev
 ```
-- **Gemini API key** (capa gratuita): https://aistudio.google.com/apikey → `GEMINI_API_KEY`.
+- **Gemini API key** (capa gratuita): https://aistudio.google.com/apikey → `GEMINI_API_KEY`. Modelo principal en `GEMINI_MODEL`; si está saturado (503) o sin cuota (429), el agente pasa solo a los de `GEMINI_FALLBACK_MODELS` (opcional, separados por comas; hay una lista por defecto). Los modelos disponibles cambian con el tiempo: revisa los que responden a tu clave y ajusta esa lista si hace falta.
 - **Firestore**: Firebase Console → Configuración del proyecto → Cuentas de servicio → *Generar nueva clave privada*. Guarda el JSON como `backend/service-account.json` (ignorado por git) y apunta `GOOGLE_APPLICATION_CREDENTIALS` a él.
 - **Sin Firebase** (demo/pruebas): `STORE=memory DEV_AUTH=1 npm run dev` y usa `Authorization: Bearer dev:dev-user`.
 - Publica las reglas: `firebase deploy --only firestore:rules`.

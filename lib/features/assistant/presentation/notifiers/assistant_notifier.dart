@@ -49,13 +49,22 @@ class AssistantNotifier extends Notifier<AssistantState> {
           for (final a in reply.pendingActions) a.id: ActionStatus.pending,
         },
       );
-    } catch (_) {
-      // Un texto vacío con isError se muestra localizado en la vista.
+    } catch (error) {
+      // 503 = el proveedor de IA está saturado: el backend envía un mensaje claro en el idioma del usuario.
+      // En cualquier otro fallo, un texto vacío con isError se muestra localizado en la vista.
+      final busyMessage =
+          error is AppException && error.error.statusCode == 503
+              ? error.error.message
+              : '';
       state = state.copyWith(
         isSending: false,
         messages: [
           ...state.messages,
-          const ChatMessage(role: ChatRole.assistant, text: '', isError: true),
+          ChatMessage(
+            role: ChatRole.assistant,
+            text: busyMessage,
+            isError: true,
+          ),
         ],
       );
     }

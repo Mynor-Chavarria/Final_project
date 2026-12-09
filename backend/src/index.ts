@@ -7,7 +7,12 @@ const memory = process.env.STORE === 'memory';
 const devAuth = process.env.DEV_AUTH === '1';
 const store = createStore();
 const llm = process.env.GEMINI_API_KEY
-  ? new GeminiClient(process.env.GEMINI_API_KEY, process.env.GEMINI_MODEL || undefined)
+  ? new GeminiClient(process.env.GEMINI_API_KEY, process.env.GEMINI_MODEL || undefined, {
+      // Modelos de respaldo separados por comas; si no se define, se usa la lista por defecto.
+      fallbackModels: process.env.GEMINI_FALLBACK_MODELS?.split(',')
+        .map((m) => m.trim())
+        .filter(Boolean),
+    })
   : undefined;
 
 // En memoria (solo desarrollo) cualquier token de la app se asigna al usuario sembrado 'dev-user'.

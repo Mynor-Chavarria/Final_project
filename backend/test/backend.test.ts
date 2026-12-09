@@ -109,6 +109,29 @@ describe('acciones', () => {
 });
 
 describe('servidor MCP', () => {
+  const callTool = async (name: string, args: Record<string, unknown> = {}) => {
+    const server = createBankingMcpServer({ store, uid: 'u1' });
+    const client = new Client({ name: 't', version: '1' });
+    const [c, s] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(s), client.connect(c)]);
+    const result = await client.callTool({ name, arguments: args });
+    return JSON.parse((result.content as { text: string }[])[0]!.text) as { type: string; brand?: string; name?: string }[];
+  };
+
+  it('list_cards devuelve el tipo de cada tarjeta y filtra por crédito o débito', async () => {
+    const all = await callTool('list_cards');
+    expect(all.map((c) => `${c.brand}:${c.type}`).sort()).toEqual(['Visa Crédito:credit', 'Visa Débito:debit']);
+
+    expect((await callTool('list_cards', { type: 'credit' })).map((c) => c.brand)).toEqual(['Visa Crédito']);
+    expect((await callTool('list_cards', { type: 'debit' })).map((c) => c.brand)).toEqual(['Visa Débito']);
+  });
+
+  it('get_accounts filtra por tipo de cuenta', async () => {
+    expect(await callTool('get_accounts')).toHaveLength(2);
+    expect((await callTool('get_accounts', { type: 'ahorro' })).map((a) => a.type)).toEqual(['ahorro']);
+    expect((await callTool('get_accounts', { type: 'monetaria' })).map((a) => a.type)).toEqual(['monetaria']);
+  });
+
   it('expone lectura y preparación, y ninguna tool de ejecución', async () => {
     const server = createBankingMcpServer({ store, uid: 'u1' });
     const client = new Client({ name: 't', version: '1' });

@@ -33,3 +33,17 @@ export interface LlmClient {
     onAttempt?: (attempt: LlmAttempt) => void;
   }): Promise<LlmPart[]>;
 }
+
+/**
+ * El proveedor de IA no pudo responder (saturado, sin cuota o sin conexión) tras probar todas sus alternativas.
+ * Es un fallo transitorio: el usuario puede reintentar en unos segundos.
+ */
+export class LlmUnavailableError extends Error {
+  constructor(
+    message: string,
+    readonly cause?: unknown,
+  ) {
+    super(message);
+    this.name = 'LlmUnavailableError';
+  }
+}

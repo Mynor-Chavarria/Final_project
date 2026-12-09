@@ -156,6 +156,7 @@ git commit -m "Initial commit"
 La pestaña **Asistente** conversa con un agente (Gemini) que usa un servidor **MCP** para consultar cuentas y *preparar* avisos de viaje, depósitos/transferencias y pagos de servicios. Cada operación se ejecuta solo tras la confirmación biométrica del usuario.
 
 - Backend: [backend/README.md](backend/README.md) (`npm run dev`).
+- Especificaciones del MCP y del agente (arquitectura, herramientas, seguridad, tareas): carpeta [.specs/](.specs/), empezando por [CONSTITUTION.md](.specs/CONSTITUTION.md) y [PLAN.md](.specs/PLAN.md).
 - La URL del backend se define en `apiUrl` de `env_dev.json` (en el emulador de Android se usa `10.0.2.2` automáticamente).
 - Publica las reglas con `firebase deploy --only firestore:rules` y siembra tarjetas con `npm run seed -- <uid>`.
 

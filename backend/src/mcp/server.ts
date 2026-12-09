@@ -4,7 +4,7 @@ import { ActionService } from '../domain/actions.js';
 import { ProviderCatalog } from '../domain/provider-catalog.js';
 import { accountLabel, DEFAULT_LOCALE, type Locale } from '../i18n.js';
 import type { Store } from '../store/store.js';
-import { DomainError, type ActionKind, type PendingAction } from '../types.js';
+import { cardTypeOf, DomainError, type ActionKind, type PendingAction } from '../types.js';
 
 export interface McpContext {
   store: Store;
@@ -70,18 +70,24 @@ export function createBankingMcpServer({ store, uid, onPrepared, traced, locale 
 
   server.registerTool(
     'get_accounts',
-    { description: 'Lista las cuentas del usuario con saldo disponible (GTQ).' },
-    () =>
-      run('get_accounts', {}, async () =>
-        (await store.listAccounts(uid)).map(({ id, type, number, balance, status }) => ({
-          id,
-          // El nombre se entrega en el idioma del usuario para que el agente no mezcle idiomas.
-          name: accountLabel(type, locale ?? DEFAULT_LOCALE),
-          type,
-          number,
-          balance,
-          status,
-        })),
+    {
+      description:
+        'Lista las cuentas del usuario con saldo disponible (GTQ). Si el usuario pide un tipo concreto (monetaria o ahorro), usa `type` para devolver solo ese tipo.',
+      inputSchema: { type: z.enum(['monetaria', 'ahorro']).optional().describe('Filtra por tipo de cuenta') },
+    },
+    ({ type: accountType }) =>
+      run('get_accounts', { type: accountType }, async () =>
+        (await store.listAccounts(uid))
+          .filter((a) => !accountType || a.type === accountType)
+          .map(({ id, type, number, balance, status }) => ({
+            id,
+            // El nombre se entrega en el idioma del usuario para que el agente no mezcle idiomas.
+            name: accountLabel(type, locale ?? DEFAULT_LOCALE),
+            type,
+            number,
+            balance,
+            status,
+          })),
       ),
   );
 
@@ -113,8 +119,17 @@ export function createBankingMcpServer({ store, uid, onPrepared, traced, locale 
 
   server.registerTool(
     'list_cards',
-    { description: 'Lista las tarjetas del usuario con su estado (active/blocked) y si tienen uso internacional habilitado. Las de crédito incluyen saldo disponible y límite.' },
-    () => run('list_cards', {}, () => store.listCards(uid)),
+    {
+      description:
+        'Lista las tarjetas del usuario con su tipo (credit/debit), su estado (active/blocked) y si tienen uso internacional habilitado. Las de crédito incluyen saldo disponible y límite. Si el usuario pide un tipo concreto (crédito o débito), usa `type` para devolver solo ese tipo.',
+      inputSchema: { type: z.enum(['credit', 'debit']).optional().describe('Filtra por tipo de tarjeta') },
+    },
+    ({ type: cardType }) =>
+      run('list_cards', { type: cardType }, async () =>
+        (await store.listCards(uid))
+          .filter((c) => !cardType || cardTypeOf(c) === cardType)
+          .map((c) => ({ ...c, type: cardTypeOf(c) })),
+      ),
   );
 
   server.registerTool(

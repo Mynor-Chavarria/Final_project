@@ -1,4 +1,6 @@
 import 'package:banca_app/app/presentation/providers/locale_provider.dart';
+import 'package:banca_app/core/errors/app_error.dart';
+import 'package:banca_app/core/errors/app_exception.dart';
 import 'package:banca_app/core/security/biometric_authenticator.dart';
 import 'package:banca_app/core/security/biometric_providers.dart';
 import 'package:banca_app/features/assistant/data/assistant_api.dart';
@@ -42,6 +44,9 @@ class _FakeApi implements AssistantApi {
   /// Idioma recibido en cada mensaje enviado.
   final languages = <String>[];
 
+  /// Si no es nulo, el chat falla con este error.
+  Object? chatError;
+
   @override
   Future<ChatReply> chat(
     String message,
@@ -49,6 +54,7 @@ class _FakeApi implements AssistantApi {
     required String languageCode,
   }) async {
     languages.add(languageCode);
+    if (chatError != null) throw chatError!;
     return ChatReply(reply: 'Preparé el pago.', pendingActions: [_action]);
   }
 
@@ -89,19 +95,50 @@ ProviderContainer _container(_FakeApi api, {required bool biometricOk}) {
 }
 
 void main() {
-  test('el mensaje viaja con el idioma elegido en la app y cambia con él', () async {
-    final api = _FakeApi();
-    final container = _container(api, biometricOk: true);
-    container.listen(assistantNotifierProvider, (_, __) {});
-    final notifier = container.read(assistantNotifierProvider.notifier);
+  test(
+    'un 503 (asistente saturado) muestra el mensaje del backend; otro fallo, el genérico',
+    () async {
+      final api = _FakeApi();
+      final container = _container(api, biometricOk: true);
+      container.listen(assistantNotifierProvider, (_, __) {});
+      final notifier = container.read(assistantNotifierProvider.notifier);
 
-    container.read(appLocaleProvider.notifier).setLanguageCode('en');
-    await notifier.send('hello');
-    container.read(appLocaleProvider.notifier).setLanguageCode('es');
-    await notifier.send('hola');
+      api.chatError = const AppException(
+        AppError(
+          type: AppErrorType.server,
+          message: 'El asistente tiene mucha demanda.',
+          statusCode: 503,
+        ),
+      );
+      await notifier.send('hola');
+      var last = container.read(assistantNotifierProvider).messages.last;
+      expect(last.isError, isTrue);
+      expect(last.text, 'El asistente tiene mucha demanda.');
 
-    expect(api.languages, ['en', 'es']);
-  });
+      api.chatError = Exception('boom');
+      await notifier.send('hola otra vez');
+      last = container.read(assistantNotifierProvider).messages.last;
+      expect(last.isError, isTrue);
+      expect(last.text, isEmpty);
+    },
+  );
+
+  test(
+    'el mensaje viaja con el idioma elegido en la app y cambia con él',
+    () async {
+      final api = _FakeApi();
+      final container = _container(api, biometricOk: true);
+      container.listen(assistantNotifierProvider, (_, __) {});
+      final notifier = container.read(assistantNotifierProvider.notifier);
+
+      container.read(appLocaleProvider.notifier).setLanguageCode('en');
+      await notifier.send('hello');
+      container.read(appLocaleProvider.notifier).setLanguageCode('es');
+      await notifier.send('hola');
+
+      expect(api.languages, ['en', 'es']);
+    },
+  );
 
   test('send guarda la respuesta y deja la acción pendiente', () async {
     final container = _container(_FakeApi(), biometricOk: true);

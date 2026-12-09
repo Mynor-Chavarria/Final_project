@@ -38,6 +38,10 @@ export interface Card {
 }
 
 export type ActionKind = 'travel_notice' | 'deposit' | 'service_payment' | 'card_block';
+
+/** Las tarjetas de crédito tienen límite y saldo propios; las de débito van ligadas a una cuenta. */
+export type CardType = 'credit' | 'debit';
+export const cardTypeOf = (card: Card): CardType => (card.creditLimit !== undefined ? 'credit' : 'debit');
 export type ActionStatus = 'pending' | 'executed' | 'rejected' | 'expired';
 
 export interface PendingAction {

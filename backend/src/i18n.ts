@@ -32,6 +32,7 @@ export const texts = {
   es: {
     noReply: 'No pude generar una respuesta, intenta de nuevo.',
     maxSteps: 'No pude completar la solicitud, intenta ser más específico.',
+    busy: 'El asistente tiene mucha demanda en este momento. Inténtalo de nuevo en unos segundos.',
     travelNotice: (country: string, from: string, to: string, last4: string) =>
       `Aviso de viaje a ${country} del ${from} al ${to} para la tarjeta terminada en ${last4}`,
     cardBlock: (brand: string, last4: string) => `Bloquear la tarjeta ${brand} terminada en ${last4}`,
@@ -43,6 +44,7 @@ export const texts = {
   en: {
     noReply: 'I could not generate a reply, please try again.',
     maxSteps: 'I could not complete the request, please be more specific.',
+    busy: 'The assistant is very busy right now. Please try again in a few seconds.',
     travelNotice: (country: string, from: string, to: string, last4: string) =>
       `Travel notice to ${country} from ${from} to ${to} for the card ending in ${last4}`,
     cardBlock: (brand: string, last4: string) => `Block the ${brand} card ending in ${last4}`,
