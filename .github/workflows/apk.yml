@@ -27,7 +27,7 @@ jobs:
       - name: Compilar APK
         run: |
           for attempt in 1 2 3; do
-            flutter build apk --release && exit 0
+            flutter build apk --release --no-tree-shake-icons && exit 0
             echo "Intento $attempt falló, reintentando en 60 s..."
             sleep 60
           done
