@@ -23,15 +23,8 @@ jobs:
           flutter-version: 3.38.8
           cache: true
       - run: flutter pub get
-      # Maven Central a veces responde 429 (límite de peticiones); se reintenta y lo descargado queda en caché.
       - name: Compilar APK
-        run: |
-          for attempt in 1 2 3; do
-            flutter build apk --release --no-tree-shake-icons && exit 0
-            echo "Intento $attempt falló, reintentando en 60 s..."
-            sleep 60
-          done
-          exit 1
+        run: flutter build apk --release --no-tree-shake-icons
       - uses: actions/upload-artifact@v4
         with:
           name: banca-app-apk
